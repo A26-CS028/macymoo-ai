@@ -67,6 +67,21 @@ Uji ulang 23 November 2026 01.19 WIB (commit `5d5ac6d`, region `sin1`, server di
 
 Chat pertama saat dingin melewati target 10 detik tetapi masih di bawah batas fungsi 15 detik.
 
+Uji end-to-end 30 November 2026 (commit `793bcc1`), alur widget website →
+Express (`macymoo-api`) → FastAPI production. Sebelum uji, `INTERNAL_SECRET`
+production diganti dan disamakan dengan `AI_INTERNAL_SECRET` di `macymoo-api`.
+
+| Item | Hasil |
+|---|---|
+| Chat harga lewat widget | Berjalan; harga yang dijawab sama dengan `GET /api/v1/menus` |
+| 10 pertanyaan di luar konteks lewat widget | 10/10 ditolak |
+| MooLabel lewat form pre-order | Berhasil di sisi backend |
+| `POST /v1/moolabel/predict` langsung ke FastAPI | 200, `linsvm-v2` |
+
+Belum diuji ulang dengan secret baru: 30 kasus `scripts.check_prompts`. Belum
+dicek juga apakah pencarian embedding tetap di bawah 1,5 detik dalam anggaran
+10 detik. URL production berubah bila proyek dipindah ke akun tim.
+
 ## Evaluasi
 
 MooLabel v2, dari `training/reports/metrics_v2.json`. Data `moolabel_v2.csv`: 316 catatan train (62 template), 224 test (161 dari template, 63 tulisan anggota tim di luar tim AI); template train dan test berbeda. Fitur TF-IDF kata (1,2) + char_wb (2,5) setelah `preprocess.clean` (`prep-v1`). `C` dan `class_weight` dipilih dengan GroupKFold 5 fold per `template_id` di data train. Label diberikan bila skor > 0,5.
