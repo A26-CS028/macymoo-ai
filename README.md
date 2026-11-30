@@ -6,7 +6,11 @@ Di-deploy ke Vercel sebagai satu proyek FastAPI, dipanggil oleh backend Express 
 
 ## Masalah
 
-(diisi nanti: masalah yang diselesaikan MooLabel dan MooBot)
+**MooLabel.** Pelanggan menulis permintaan khusus di kolom catatan tiap item dengan bahasa bebas, misalnya "sausnya dipisah ya kak" atau "kirim sebelum jam 7 pagi". Saat menyiapkan daftar masak, Nabila membaca catatan itu satu per satu, sehingga permintaan seperti alergi atau saus dipisah mudah terlewat ketika pesanan banyak. MooLabel memberi label pada setiap catatan dari 8 jenis permintaan yang dikonfirmasi Nabila pada 13 November 2026 (`saus_terpisah`, `alergi`, `kurangi_bahan`, `tambah_bahan`, `kemasan`, `alat_makan`, `waktu_antar`, `titip_antar`). Label itu tampil di daftar masak di samping catatan asli. Satu catatan bisa berisi beberapa permintaan, jadi tugas model adalah klasifikasi multi-label.
+
+Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan batas waktu 3 detik (`AI_TIMEOUT_MS`). Bila AI gagal atau dimatikan, pesanan tetap tersimpan, label kosong, dan catatan asli tetap tampil (uji 13). Catatan yang bertentangan dengan opsi yang dipilih (misalnya memilih spicy tetapi menulis "jangan pedas") ditandai oleh aturan di backend (`noteRules.js` di macymoo-fs), bukan oleh model.
+
+**MooBot.** (diisi bersama README MooBot)
 
 ## Sumber data
 
@@ -167,6 +171,11 @@ menyala.
   catatan pelanggan asli. Panduan kolom: `moolabel-dataset/data_dictionary.md`
   di repo macymoo-ds.
 - Ambang label tetap 0,5 untuk semua label.
+- Slang `gausah`, `kaga`, dan `gaa` belum dinormalkan menjadi `tidak` (ada di
+  4 dari 540 catatan). Perbaikannya lewat `app/moolabel/slang.json`, dan hanya dilakukan
+  bersamaan dengan latih ulang v3.
+- Model hanya mengenali 8 label di atas. Permintaan di luar daftar itu tidak
+  diberi label, dan Nabila tetap perlu membaca catatan aslinya.
 
 **MooBot**
 - Jawaban hanya dari `context`; hal di luar itu (mis. ongkir, DP, pembatalan)
