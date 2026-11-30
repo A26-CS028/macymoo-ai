@@ -44,7 +44,8 @@ async def ask_gemini(
     maks. moobot_primary_timeout), lalu model cadangan dengan sisa waktu.
     Model utama yang sesekali menggantung biasanya cepat lagi saat diulang,
     sedangkan model cadangan sering sibuk (log production 30 Nov).
-    Jawaban kosong dianggap gagal dan lanjut ke percobaan berikutnya.
+    Jawaban kosong dianggap gagal dan langsung lanjut ke model berikutnya
+    (model yang sama tidak diulang).
     `deadline` dari router sudah dipotong waktu pencarian FAQ.
     """
     # Tanpa key, MooBot nonaktif (503) tetapi service tetap hidup untuk MooLabel (KF 15).
@@ -59,10 +60,13 @@ async def ask_gemini(
     if deadline is None:
         deadline = time.monotonic() + settings.moobot_total_timeout
 
-    kuota_habis = set()
+    # Model yang tidak diulang: 429 (kuota habis) dan jawaban kosong (biasanya
+    # diblokir filter, pesan yang sama diblokir lagi). Keduanya diulang pun hanya
+    # menghabiskan kuota; jawaban kosong juga bisa dipicu sengaja lewat isi pesan.
+    jangan_ulang = set()
     for i, model in enumerate(models):
-        if model in kuota_habis:
-            continue  # 429: diulang pun ditolak lagi dan hanya menghabiskan kuota
+        if model in jangan_ulang:
+            continue
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             break
@@ -83,12 +87,13 @@ async def ask_gemini(
             pesan = " ".join(str(e).split())[:200]
             logger.error("Gemini error (model=%s): %s: %s", model, type(e).__name__, pesan)
             if getattr(e, "code", None) == 429:
-                kuota_habis.add(model)
+                jangan_ulang.add(model)
             continue
 
         text = (res.text or "").strip()
         if text:
             return text
         logger.warning("Gemini jawaban kosong (model=%s)", model)
+        jangan_ulang.add(model)
 
     raise GeminiUnavailable()

@@ -223,6 +223,38 @@ def test_kuota_habis_tidak_mengulang_model_utama(monkeypatch):
     assert dipanggil == ["utama"]
 
 
+def test_jawaban_kosong_tidak_mengulang_model_utama(monkeypatch):
+    # audit run-5: jawaban kosong bisa dipicu lewat isi pesan; mengulang hanya menambah biaya
+    dipanggil = []
+
+    def catat(nama, teks):
+        async def f():
+            dipanggil.append(nama)
+            return teks
+
+        return f
+
+    pasang(monkeypatch, {"utama": catat("utama", None), "cadangan": catat("cadangan", "dari cadangan")})
+    assert jalan() == "dari cadangan"
+    assert dipanggil == ["utama", "cadangan"]
+
+
+def test_semua_kosong_hanya_dua_panggilan(monkeypatch):
+    dipanggil = []
+
+    def catat(nama):
+        async def f():
+            dipanggil.append(nama)
+            return ""
+
+        return f
+
+    pasang(monkeypatch, {"utama": catat("utama"), "cadangan": catat("cadangan")})
+    with pytest.raises(GeminiUnavailable):
+        jalan()
+    assert dipanggil == ["utama", "cadangan"]
+
+
 def test_utama_macet_sekali_lalu_jawab_di_percobaan_kedua(monkeypatch):
     # pola log production 30 Nov: flash-lite sesekali menggantung, diulang cepat lagi
     percobaan = {"n": 0}

@@ -174,7 +174,7 @@ menyala.
 - Tidak tahu tanggal hari ini kecuali dikirim di `context`.
 - Bergantung pada Gemini API: model utama kadang lambat atau sibuk. Model
   utama dicoba dua kali (3 detik per percobaan; tidak diulang bila kuota
-  habis/429), lalu model cadangan dengan sisa waktu, dalam anggaran total
+  habis/429 atau jawabannya kosong), lalu model cadangan dengan sisa waktu, dalam anggaran total
   10 detik; bila semuanya gagal, balasan 503. Nama model diatur lewat
   environment variable.
 - Kuota gratis Gemini punya batas request per menit. Lonjakan request bisa
