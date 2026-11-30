@@ -36,6 +36,43 @@ Setiap kali dataset disalin, tambahkan baris di tabel ini (`git log -1 --format=
 
 Versi scikit-learn di `training/requirements.txt` harus sama dengan yang di `requirements.txt` (serving).
 
+## Menjalankan di lokal
+
+Vercel memakai Python 3.12. Pasang dependency dan salin contoh env:
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate   # Windows (Git Bash); Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+```
+
+Di `.env`, `INTERNAL_SECRET` wajib diisi minimal 32 karakter; kalau lebih pendek,
+server gagal start. `GEMINI_API_KEY` hanya dipakai MooBot. Tanpa key itu MooBot
+membalas 503, sedangkan MooLabel tetap jalan.
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+Semua endpoint ada di bawah `/v1`, dan `/docs` sengaja dimatikan (404).
+`GET /v1/health` bisa dipanggil tanpa secret. Endpoint lain butuh header
+`X-Internal-Secret` yang sama dengan `INTERNAL_SECRET`, kalau tidak dibalas 401:
+
+```bash
+curl http://localhost:8000/v1/health
+curl -X POST http://localhost:8000/v1/moolabel/predict \
+  -H "Content-Type: application/json" \
+  -H "X-Internal-Secret: <nilai INTERNAL_SECRET>" \
+  -d '{"items":[{"order_item_id":1,"note":"sausnya dipisah ya kak"}]}'
+```
+
+Contoh kedua dibalas `model_version` `linsvm-v2` dengan label `saus_terpisah`.
+Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
+dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
+
+Tes dijalankan dengan `pytest` dari root repo (134 tes per 30 Nov 2026).
+
 ## Deploy
 
 Uji batas bundel Python Vercel (500 MB), 13 November 2026:
