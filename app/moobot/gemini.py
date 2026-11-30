@@ -8,7 +8,7 @@ from google.genai import types
 
 from ..config import settings
 from ..log import get_logger
-from .prompt import build_system_prompt
+from .prompt import build_system_prompt, bungkus_pesan
 
 logger = get_logger("gemini")
 
@@ -40,20 +40,29 @@ async def ask_gemini(
 ) -> str:
     """Tanya Gemini dalam satu anggaran waktu total.
 
-    Urutan: model utama (maks. moobot_primary_timeout), lalu model cadangan
-    dengan sisa waktu. Jawaban kosong dianggap gagal dan lanjut ke model berikutnya.
+    Urutan: model utama dicoba moobot_primary_attempts kali (masing-masing
+    maks. moobot_primary_timeout), lalu model cadangan dengan sisa waktu.
+    Model utama yang sesekali menggantung biasanya cepat lagi saat diulang,
+    sedangkan model cadangan sering sibuk (log production 30 Nov).
+    Jawaban kosong dianggap gagal dan lanjut ke percobaan berikutnya.
     `deadline` dari router sudah dipotong waktu pencarian FAQ.
     """
     # Tanpa key, MooBot nonaktif (503) tetapi service tetap hidup untuk MooLabel (KF 15).
     if not settings.gemini_api_key:
         raise GeminiUnavailable()
     client = _client()
-    models = [m for m in (settings.gemini_model, settings.gemini_fallback_model) if m]
+    models = [settings.gemini_model] * max(1, settings.moobot_primary_attempts)
+    if settings.gemini_fallback_model:
+        models.append(settings.gemini_fallback_model)
     config = _build_config(context, faq)
+    contents = bungkus_pesan(message)
     if deadline is None:
         deadline = time.monotonic() + settings.moobot_total_timeout
 
+    kuota_habis = set()
     for i, model in enumerate(models):
+        if model in kuota_habis:
+            continue  # 429: diulang pun ditolak lagi dan hanya menghabiskan kuota
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             break
@@ -62,7 +71,7 @@ async def ask_gemini(
         try:
             res = await asyncio.wait_for(
                 client.aio.models.generate_content(
-                    model=model, contents=message, config=config
+                    model=model, contents=contents, config=config
                 ),
                 timeout=budget,
             )
@@ -73,6 +82,8 @@ async def ask_gemini(
             # jenis + pesan terpotong saja; traceback (exc_info) akan mencetak teks error provider utuh
             pesan = " ".join(str(e).split())[:200]
             logger.error("Gemini error (model=%s): %s: %s", model, type(e).__name__, pesan)
+            if getattr(e, "code", None) == 429:
+                kuota_habis.add(model)
             continue
 
         text = (res.text or "").strip()
