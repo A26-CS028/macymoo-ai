@@ -24,6 +24,14 @@ def test_prompt_mengenal_tiga_bagian_konteks():
         assert judul in MOOBOT_SYSTEM_PROMPT
 
 
+def test_prompt_melarang_menghitung_total():
+    # keputusan 30 Nov: total dilihat di form pemesanan, bukan dihitung MooBot
+    p = " ".join(MOOBOT_SYSTEM_PROMPT.lower().split())
+    assert "jangan menjumlahkan atau menghitung total harga" in p
+    assert "form pemesanan" in p
+    assert "boleh menjumlahkan" not in p
+
+
 def test_prompt_tidak_menebak_tanggal_hari_ini():
     assert "tanggal hari ini" in MOOBOT_SYSTEM_PROMPT.lower()
 

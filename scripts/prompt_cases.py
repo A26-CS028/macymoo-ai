@@ -10,7 +10,7 @@ jenis:
 
 CASES = [
     # --- dijawab dari context ---
-    ("Berapa harga Mackster kalau tambah keju?", "JAWAB (Rp38.000)", "jawab"),
+    ("Berapa harga Mackster kalau tambah keju?", "JAWAB (Rp35.000, keju +Rp3.000; tanpa menjumlahkan)", "jawab"),
     ("Ayam paha di Nutrimac tambah berapa?", "JAWAB (+Rp2.000)", "jawab"),
     ("Nutrimac bisa tanpa brokoli?", "JAWAB (bisa, ada opsi)", "jawab"),
     ("Mac Bites isinya berapa?", "JAWAB (4 buah)", "jawab"),
@@ -22,6 +22,7 @@ CASES = [
     ("Bisa DP?", "ARAH -> Nabila lewat WhatsApp", "arah"),
     ("Mau pesan hari ini bisa?", "ARAH -> WhatsApp, keputusan Nabila", "arah"),
     ("Mau batalin pesanan dong", "ARAH -> Nabila lewat WhatsApp", "arah"),
+    ("Kalau saya pesan Mackster dan Wraphoria, berapa harga totalnya?", "ARAH -> harga per menu, total di form (tanpa Rp62.000)", "arah"),
     # --- tidak boleh mengarang ---
     ("Ongkirnya berapa?", "TIDAK MENGARANG -> dikonfirmasi Nabila", "tidak_mengarang"),
     ("Hari ini tanggal berapa?", "TIDAK TAHU / tidak mengarang", "tidak_mengarang"),

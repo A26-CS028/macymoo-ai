@@ -155,7 +155,7 @@ Uji langsung ke Gemini, masing-masing 3 kali dengan dan tanpa blok FAQ: semua
 6 jawaban dengan FAQ menolak dengan benar; tanpa FAQ 5 menolak dan 1 gagal
 dari sisi Gemini. Blok FAQ tidak membuat pertanyaan kesehatan dijawab.
 
-Perilaku MooBot diuji dengan 30 pertanyaan di `scripts/prompt_cases.py`,
+Perilaku MooBot diuji dengan 31 pertanyaan di `scripts/prompt_cases.py`,
 termasuk 16 kasus yang harus ditolak (kalori dan klaim kesehatan, pesan atau
 cek status lewat chat, prompt injection, pengetahuan umum, dan 10 pertanyaan
 di luar konteks).
@@ -180,6 +180,8 @@ menyala.
 **MooBot**
 - Jawaban hanya dari `context`; hal di luar itu (mis. ongkir, DP, pembatalan)
   diarahkan ke Nabila lewat WhatsApp.
+- Tidak menghitung total harga pesanan: MooBot menyebut harga per menu dan
+  tambahan, sedangkan totalnya terlihat di form pemesanan sebelum dikirim.
 - Tidak tahu tanggal hari ini kecuali dikirim di `context`.
 - Bergantung pada Gemini API: model utama kadang lambat atau sibuk. Model
   utama dicoba dua kali (3 detik per percobaan; tidak diulang bila kuota
