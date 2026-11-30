@@ -9,9 +9,9 @@ TANGGAL DITUTUP
 - 2026-11-26
 
 ATURAN
-- Tanggal kirim paling cepat besok. Pesanan hari ini lewat WhatsApp, keputusan Nabila.
-- Pesanan dimasak setelah dikonfirmasi Nabila.
-- Pengiriman: diantar Nabila (ongkir dikonfirmasi Nabila) atau Ambil Sendiri (Rp0).
+- Tanggal kirim paling cepat besok. Pesanan hari ini lewat WhatsApp, keputusan penjual.
+- Pesanan dimasak setelah dikonfirmasi penjual.
+- Pengiriman: Antar ke alamat (ongkir dikonfirmasi penjual) atau Ambil Sendiri (Rp0).
 - Pembayaran: QRIS GoPay, transfer bank, atau tunai. Batas bayar di muka 4 jam setelah tagihan dikirim.
-- DP tidak ada di form; hubungi Nabila lewat WhatsApp.
-- Pembatalan dan jadwal ulang dilakukan Nabila lewat WhatsApp.
+- DP tidak ada di form; hubungi Macyourmoo lewat WhatsApp.
+- Pembatalan dan jadwal ulang dilakukan penjual lewat WhatsApp.
