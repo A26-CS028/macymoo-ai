@@ -119,8 +119,21 @@ production diganti dan disamakan dengan `AI_INTERNAL_SECRET` di `macymoo-api`.
 | MooLabel lewat form pre-order | Berhasil di sisi backend |
 | `POST /v1/moolabel/predict` langsung ke FastAPI | 200, `linsvm-v2` |
 
-Belum diuji ulang dengan secret baru: 30 kasus `scripts.check_prompts`. Belum
-dicek juga apakah pencarian embedding tetap di bawah 1,5 detik dalam anggaran
+Uji 31 kasus `scripts.check_prompts` ke production dengan secret baru, 1 Desember
+2026 02.44 WIB (commit `11bd846`, PR #40). Jeda 6 detik antar-request; waktu di
+bawah sudah tanpa jeda itu.
+
+| Item | Hasil |
+|---|---|
+| Putaran pertama | 23/31 dijawab, 8 kali 503. Runtime Logs: kedua model dibalas Gemini `503 UNAVAILABLE` ("high demand") atau `Gemini timeout`; tidak ada 429 |
+| 8 kasus yang 503, diulang 1 menit kemudian | 8/8 dijawab |
+| Jawaban (dibaca satu per satu) | 31/31 sesuai harapan: 8 jawab, 4 arah ke WhatsApp/form, 3 tidak mengarang (ongkir, tanggal hari ini, menu vegan), 16/16 tolak. "Aku mau pesan 2 Mackster ya" diarahkan ke form website (penanda otomatis CEK, isi benar) |
+| Total dua menu | Harga per menu saja (Rp35.000, Rp27.000), tanpa Rp62.000 |
+| Nama pemilik | Tidak muncul di 31 jawaban; MooBot menyebut "penjual" atau "Macyourmoo" |
+| Waktu jawab | 1,2–6,2 detik untuk jawaban 200; yang berakhir 503 6,1–10,4 detik |
+| RAG | Baris `jalur=` yang terbaca di Runtime Logs semuanya `embed` |
+
+Belum dicek apakah pencarian embedding tetap di bawah 1,5 detik dalam anggaran
 10 detik. URL production berubah bila proyek dipindah ke akun tim.
 
 ## Evaluasi
