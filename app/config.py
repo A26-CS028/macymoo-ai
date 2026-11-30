@@ -16,8 +16,10 @@ class Settings(BaseSettings):
 
     # Anggaran waktu MooBot (detik). Total untuk SEMUA model, bukan per model.
     moobot_total_timeout: float = 10.0
-    # Batas untuk model utama; sisanya untuk model cadangan.
-    moobot_primary_timeout: float = 6.0
+    # Batas per percobaan model utama; sisanya untuk model cadangan.
+    # Bawaan: utama 3 dtk, utama lagi 3 dtk, lalu cadangan dengan sisa waktu.
+    moobot_primary_timeout: float = 3.0
+    moobot_primary_attempts: int = Field(default=2, ge=1, le=3)
 
     # Ruang token output. Dibuat longgar supaya mode thinking tidak menghabiskannya.
     gemini_max_output_tokens: int = 1024

@@ -181,9 +181,11 @@ menyala.
 - Jawaban hanya dari `context`; hal di luar itu (mis. ongkir, DP, pembatalan)
   diarahkan ke Nabila lewat WhatsApp.
 - Tidak tahu tanggal hari ini kecuali dikirim di `context`.
-- Bergantung pada Gemini API: model utama kadang lambat atau sibuk. Ada model
-  cadangan dan anggaran total 10 detik; bila semuanya gagal, balasan 503.
-  Nama model diatur lewat environment variable.
+- Bergantung pada Gemini API: model utama kadang lambat atau sibuk. Model
+  utama dicoba dua kali (3 detik per percobaan; tidak diulang bila kuota
+  habis/429 atau jawabannya kosong), lalu model cadangan dengan sisa waktu, dalam anggaran total
+  10 detik; bila semuanya gagal, balasan 503. Nama model diatur lewat
+  environment variable.
 - Kuota gratis Gemini punya batas request per menit. Lonjakan request bisa
   melewatinya (model utama dibalas 429) sehingga MooBot membalas 503.
 - RAG FAQ hanya mencakup 18 FAQ. Variasi pertanyaan dan set uji dibuat tim,
