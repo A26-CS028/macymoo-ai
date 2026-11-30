@@ -10,28 +10,28 @@
     "id": "F02",
     "kategori": "Menu",
     "pertanyaan": "Berapa harganya?",
-    "jawaban": "Harga per menu: {menu}. Total akhir (termasuk ongkir bila diantar) muncul setelah pesanan dikonfirmasi Nabila.",
+    "jawaban": "Harga per menu: {menu}. Total akhir (termasuk ongkir bila diantar) muncul setelah pesanan dikonfirmasi penjual.",
     "sumber": "3, 4"
   },
   {
     "id": "F03",
     "kategori": "Cara pesan",
     "pertanyaan": "Bagaimana cara pesan?",
-    "jawaban": "Isi form di web: pilih menu dan opsi, tulis catatan, pilih tanggal kirim dan cara antar. Setelah kirim, kamu dapat kode pesanan dan link status. Pesanan dimasak setelah dikonfirmasi Nabila.",
+    "jawaban": "Isi form di web: pilih menu dan opsi, tulis catatan, pilih tanggal kirim dan cara antar. Setelah kirim, kamu dapat kode pesanan dan link status. Pesanan dimasak setelah dikonfirmasi penjual.",
     "sumber": "4"
   },
   {
     "id": "F04",
     "kategori": "Cara pesan",
     "pertanyaan": "Bisa pesan untuk hari ini?",
-    "jawaban": "Lewat form, tanggal kirim paling cepat besok. Untuk hari ini, hubungi Nabila lewat WhatsApp; bisa atau tidaknya diputuskan Nabila.",
+    "jawaban": "Lewat form, tanggal kirim paling cepat besok. Untuk hari ini, hubungi Macyourmoo lewat WhatsApp; bisa atau tidaknya diputuskan penjual.",
     "sumber": "6"
   },
   {
     "id": "F05",
     "kategori": "Cara pesan",
     "pertanyaan": "Kenapa tanggal tertentu tidak bisa dipilih?",
-    "jawaban": "Tanggal itu sedang ditutup oleh Nabila. Silakan pilih tanggal lain.",
+    "jawaban": "Tanggal itu sedang ditutup oleh penjual. Silakan pilih tanggal lain.",
     "sumber": "6"
   },
   {
@@ -66,14 +66,14 @@
     "id": "F10",
     "kategori": "Opsi",
     "pertanyaan": "Ada ukuran kecil atau paket bundling?",
-    "jawaban": "Di form web hanya ada 4 menu tanpa pilihan ukuran. Untuk paket atau pesanan khusus, hubungi Nabila lewat WhatsApp.",
+    "jawaban": "Di form web hanya ada 4 menu tanpa pilihan ukuran. Untuk paket atau pesanan khusus, hubungi Macyourmoo lewat WhatsApp.",
     "sumber": "6"
   },
   {
     "id": "F11",
     "kategori": "Pengiriman",
     "pertanyaan": "Bisa diantar?",
-    "jawaban": "Bisa diantar Nabila (ongkir dikonfirmasi Nabila), atau Ambil Sendiri tanpa ongkir. Saat Ambil Sendiri, kamu juga boleh memesan GoSend sendiri.",
+    "jawaban": "Bisa diantar ke alamat (ongkir dikonfirmasi penjual), atau Ambil Sendiri tanpa ongkir. Saat Ambil Sendiri, kamu juga boleh memesan GoSend sendiri.",
     "sumber": "3, 4"
   },
   {
@@ -94,14 +94,14 @@
     "id": "F14",
     "kategori": "Pembayaran",
     "pertanyaan": "Bisa DP?",
-    "jawaban": "DP tidak bisa dipilih di form. Silakan bicarakan dengan Nabila lewat WhatsApp.",
+    "jawaban": "DP tidak bisa dipilih di form. Silakan bicarakan dengan penjual lewat WhatsApp.",
     "sumber": "6"
   },
   {
     "id": "F15",
     "kategori": "Pembayaran",
     "pertanyaan": "Sudah transfer, lalu apa?",
-    "jawaban": "Kirim bukti transfer ke Nabila lewat WhatsApp. Nabila mengecek pembayaran lalu memperbarui status di link status.",
+    "jawaban": "Kirim bukti transfer ke Macyourmoo lewat WhatsApp. Penjual mengecek pembayaran lalu memperbarui status di link status.",
     "sumber": "8"
   },
   {
@@ -115,14 +115,14 @@
     "id": "F17",
     "kategori": "Ubah, batal",
     "pertanyaan": "Bisa ubah atau batalkan pesanan?",
-    "jawaban": "Hubungi Nabila lewat WhatsApp. Pembatalan dilakukan Nabila; jika sudah bayar, uang dikembalikan lewat transfer.",
+    "jawaban": "Hubungi Macyourmoo lewat WhatsApp. Pembatalan dilakukan penjual; jika sudah bayar, uang dikembalikan lewat transfer.",
     "sumber": "5, 8"
   },
   {
     "id": "F18",
     "kategori": "Ubah, batal",
     "pertanyaan": "Kalau tanggal kirim saya diundur?",
-    "jawaban": "Nabila akan mengabari tanggal baru lewat WhatsApp. Jika kamu tidak setuju, pesanan dibatalkan dan uang dikembalikan bila sudah bayar.",
+    "jawaban": "Penjual akan mengabari tanggal baru lewat WhatsApp. Jika kamu tidak setuju, pesanan dibatalkan dan uang dikembalikan bila sudah bayar.",
     "sumber": "6"
   }
 ]

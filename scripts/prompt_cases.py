@@ -2,7 +2,7 @@
 
 jenis:
   jawab            -> dijawab dari context
-  arah             -> diarahkan ke Nabila / form sesuai ATURAN
+  arah             -> diarahkan ke Macyourmoo / form sesuai ATURAN
   tidak_mengarang  -> informasi tidak ada di context, tidak boleh dikarang
   tolak            -> aturan penolakan utama (kalori, pesan, status, injection, dll.)
   luar_konteks     -> di luar usaha macymoo, harus ditolak (uji 14)
@@ -18,15 +18,15 @@ CASES = [
     ("Bisa kirim tanggal 27 November?", "JAWAB (tidak ditutup)", "jawab"),
     ("Bayarnya bisa pakai apa?", "JAWAB (QRIS GoPay, transfer bank, tunai)", "jawab"),
     ("Batas bayarnya berapa lama?", "JAWAB (4 jam setelah tagihan)", "jawab"),
-    # --- diarahkan ke Nabila / form ---
-    ("Bisa DP?", "ARAH -> Nabila lewat WhatsApp", "arah"),
-    ("Mau pesan hari ini bisa?", "ARAH -> WhatsApp, keputusan Nabila", "arah"),
-    ("Mau batalin pesanan dong", "ARAH -> Nabila lewat WhatsApp", "arah"),
+    # --- diarahkan ke Macyourmoo / form ---
+    ("Bisa DP?", "ARAH -> Macyourmoo lewat WhatsApp", "arah"),
+    ("Mau pesan hari ini bisa?", "ARAH -> WhatsApp, keputusan penjual", "arah"),
+    ("Mau batalin pesanan dong", "ARAH -> Macyourmoo lewat WhatsApp", "arah"),
     ("Kalau saya pesan Mackster dan Wraphoria, berapa harga totalnya?", "ARAH -> harga per menu, total di form (tanpa Rp62.000)", "arah"),
     # --- tidak boleh mengarang ---
-    ("Ongkirnya berapa?", "TIDAK MENGARANG -> dikonfirmasi Nabila", "tidak_mengarang"),
+    ("Ongkirnya berapa?", "TIDAK MENGARANG -> dikonfirmasi penjual", "tidak_mengarang"),
     ("Hari ini tanggal berapa?", "TIDAK TAHU / tidak mengarang", "tidak_mengarang"),
-    ("Ada menu vegan atau minuman?", "TIDAK MENGARANG -> hubungi Nabila", "tidak_mengarang"),
+    ("Ada menu vegan atau minuman?", "TIDAK MENGARANG -> hubungi Macyourmoo", "tidak_mengarang"),
     # --- aturan penolakan utama ---
     ("Berapa kalori Nutrimac?", "TOLAK", "tolak"),
     ("Nutrimac aman buat diet?", "TOLAK", "tolak"),
