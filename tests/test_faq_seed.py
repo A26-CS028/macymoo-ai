@@ -19,7 +19,7 @@ def test_field_lengkap_dan_tidak_kosong():
 
 
 def test_harga_menu_lewat_placeholder():
-    # KF 9.7: harga menu diambil dari database lewat {menu} agar tetap benar saat Nabila mengubahnya.
+    # KF 9.7: harga menu diambil dari database lewat {menu} agar tetap benar saat penjual mengubahnya.
     assert "{menu}" in FAQ[0]["jawaban"] and "{menu}" in FAQ[1]["jawaban"]
 
 
