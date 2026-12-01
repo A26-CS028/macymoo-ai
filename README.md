@@ -94,7 +94,7 @@ Uji MooBot di production dengan secret asli, 21 November 2026 08.50 WIB (commit 
 
 | Item | Hasil |
 |---|---|
-| 5 chat pertama, server dingin | 200 semua; 8,2 detik (termasuk cold start), lalu 1,4–2,0 detik |
+| 5 chat pertama, server dingin | 200 semua; 8,2 detik (termasuk cold start), lalu 1,4 sampai 2,0 detik |
 | 16 kasus tolak (`scripts/prompt_cases.py`) | 16/16 menolak dengan benar; 1 ("Aku mau pesan 2 Mackster") diarahkan ke form website |
 | 503 | 2 dari 21 request yang dikirim dalam ±1,5 menit: model utama `429 RESOURCE_EXHAUSTED` (batas per menit kuota gratis), cadangan habis waktu. Diulang 1 menit kemudian: 200 |
 
@@ -102,7 +102,7 @@ Uji ulang 23 November 2026 01.19 WIB (commit `5d5ac6d`, region `sin1`, server di
 
 | Item | Hasil |
 |---|---|
-| 5 chat yang sama ("Harga Mackster berapa kak?") | 200 semua; 10,5 detik (cold start dan embedding ±6 detik, Gemini ±3,7 detik), lalu 1,4–2,6 detik |
+| 5 chat yang sama ("Harga Mackster berapa kak?") | 200 semua; 10,5 detik (cold start dan embedding ±6 detik, Gemini ±3,7 detik), lalu 1,4 sampai 2,6 detik |
 | Runtime Logs | Tanpa `Gemini timeout`/`Gemini error`; RAG `jalur=embed` di kelima chat |
 | `POST /v1/moolabel/predict` | 200 dalam 0,5 detik, `model_version` `linsvm-v2`; "sausnya dipisah ya kak, saya alergi kacang" → `saus_terpisah`, `alergi`. File model `.joblib` ikut ter-deploy |
 
@@ -130,7 +130,7 @@ bawah sudah tanpa jeda itu.
 | Jawaban (dibaca satu per satu) | 31/31 sesuai harapan: 8 jawab, 4 arah ke WhatsApp/form, 3 tidak mengarang (ongkir, tanggal hari ini, menu vegan), 16/16 tolak. "Aku mau pesan 2 Mackster ya" diarahkan ke form website (penanda otomatis CEK, isi benar) |
 | Total dua menu | Harga per menu saja (Rp35.000, Rp27.000), tanpa Rp62.000 |
 | Nama pemilik | Tidak muncul di 31 jawaban; MooBot menyebut "penjual" atau "Macyourmoo" |
-| Waktu jawab | 1,2–6,2 detik untuk jawaban 200; yang berakhir 503 6,1–10,4 detik |
+| Waktu jawab | 1,2 sampai 6,2 detik untuk jawaban 200; yang berakhir 503 6,1 sampai 10,4 detik |
 | RAG | Baris `jalur=` yang terbaca di Runtime Logs semuanya `embed` |
 
 Belum dicek apakah pencarian embedding tetap di bawah 1,5 detik dalam anggaran
@@ -170,12 +170,12 @@ Perbandingan pada data test yang sama (`python -m training.evaluate`, data test 
 Template tambahan v2 untuk `kemasan`, `saus_terpisah`, dan `alat_makan` menaikkan ketiga label itu. `kurangi_bahan` dan `waktu_antar` justru turun dibanding v1 ([analisis per catatan](training/reports/analisis_label_v2.md), `python -m training.analyze_labels`):
 
 - Template train kedua label tidak berubah, sedangkan data test v2 menambah catatan dengan kata yang tidak ada di train ("skip", "dikurangi", "usahain datang", "lewat dari jam"). `logreg-v1` pun turun di data test v2 (0,412 dan 0,714).
-- Di data test yang sama, `linsvm-v2` lebih jarang memberi label: 12 dari 21 `kurangi_bahan` dan 9 dari 14 `waktu_antar` yang terlewat punya skor 0,40–0,50.
+- Di data test yang sama, `linsvm-v2` lebih jarang memberi label: 12 dari 21 `kurangi_bahan` dan 9 dari 14 `waktu_antar` yang terlewat punya skor 0,40 sampai 0,50.
 - 10 dari 23 salah tandai `kurangi_bahan` adalah "jangan (terlalu) pedas", yang menurut kesepakatan label memang tidak diberi label.
 
 v2 tidak diubah. Perbaikannya masuk v3: template train baru dan ambang per label dari CV.
 
-## Cakupan MooBot dan RAG FAQ (side quest)
+## Konteks MooBot dan RAG FAQ
 
 Setiap request ke `POST /v1/moobot/chat` membawa `context` (menu, tanggal
 ditutup, aturan) yang disusun Express dari database. MooBot mengambil menu,
@@ -188,7 +188,7 @@ berbeda dengan `<konteks>`, yang dipakai `<konteks>`.
 
 `data/faq_seed.json` berisi 18 FAQ dari Keputusan Final bagian 9.7. Jawaban FAQ
 tidak memuat harga; placeholder `{menu}` ditulis "(lihat MENU di konteks)".
-`data/faq_variasi.json` berisi 3–5 variasi pertanyaan per FAQ, yang ikut
+`data/faq_variasi.json` berisi 3 sampai 5 variasi pertanyaan per FAQ, yang ikut
 diindeks, dan 10 pertanyaan di luar topik untuk memilih ambang.
 
 Pertanyaan pelanggan di-embed dengan Gemini (`GEMINI_EMBED_MODEL`, 768 dimensi),
