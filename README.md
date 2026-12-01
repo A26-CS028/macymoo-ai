@@ -209,6 +209,14 @@ Setiap kali `faq_seed.json` atau `faq_variasi.json` diubah, buat ulang vektornya
 (butuh `GEMINI_API_KEY`). Kalau lupa, tes `test_vektor_repo_cocok_dengan_data`
 gagal.
 
+Kalau yang diubah hanya `jawaban` (pertanyaan dan variasi tetap), vektornya tidak
+berubah karena yang di-embed hanya pertanyaan dan variasi. Cukup perbarui nilai
+`sha256` di `data/faq_vectors.json` dengan hasil perintah ini, tanpa API key:
+
+```bash
+python -c "from app.moobot.rag import data_hash; print(data_hash())"
+```
+
 ```bash
 python -m scripts.build_faq_vectors
 python -m scripts.eval_rag --embed   # tanpa --embed: TF-IDF saja, tanpa jaringan
