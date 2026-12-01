@@ -8,7 +8,7 @@ Keduanya berjalan sebagai satu proyek FastAPI di Vercel dan hanya dipanggil oleh
 
 ### MooLabel
 
-Pelanggan menulis permintaan khusus di kolom catatan tiap item dengan bahasa bebas, misalnya "sausnya dipisah ya kak" atau "kirim sebelum jam 7 pagi". Nabila membaca catatan itu satu per satu saat menyiapkan daftar masak, jadi permintaan seperti alergi atau saus dipisah mudah terlewat ketika pesanan banyak. MooLabel memberi setiap catatan label dari 8 jenis permintaan yang dikonfirmasi Nabila pada 13 November 2026 (`saus_terpisah`, `alergi`, `kurangi_bahan`, `tambah_bahan`, `kemasan`, `alat_makan`, `waktu_antar`, `titip_antar`). Label tampil di daftar masak di samping catatan asli. Satu catatan bisa berisi beberapa permintaan, jadi tugas model adalah klasifikasi multi-label.
+Pelanggan menulis permintaan khusus di kolom catatan tiap item dengan bahasa bebas, misalnya "sausnya dipisah ya kak" atau "kirim sebelum jam 7 pagi". Penjual membaca catatan itu satu per satu saat menyiapkan daftar masak, jadi permintaan seperti alergi atau saus dipisah mudah terlewat ketika pesanan banyak. MooLabel memberi setiap catatan label dari 8 jenis permintaan yang dikonfirmasi penjual pada 13 November 2026 (`saus_terpisah`, `alergi`, `kurangi_bahan`, `tambah_bahan`, `kemasan`, `alat_makan`, `waktu_antar`, `titip_antar`). Label tampil di daftar masak di samping catatan asli. Satu catatan bisa berisi beberapa permintaan, jadi tugas model adalah klasifikasi multi-label.
 
 Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan batas waktu 3 detik (`AI_TIMEOUT_MS`). Kalau AI gagal atau dimatikan, pesanan tetap tersimpan dengan label kosong dan catatan asli tetap tampil (uji 13). Catatan yang bertentangan dengan opsi yang dipilih, misalnya memilih spicy tetapi menulis "jangan pedas", ditandai oleh aturan di backend (`noteRules.js` di macymoo-fs), bukan oleh model.
 
@@ -305,7 +305,7 @@ Ketiganya masuk Keterbatasan MooLabel.
   `saus_terpisah`. Catatan panjang berisi beberapa permintaan bisa hanya
   mendapat sebagian label (uji guardrail 30 Nov: 2 dari 4).
 - Model hanya mengenali 8 label di atas. Permintaan di luar daftar itu tidak
-  diberi label, jadi Nabila tetap perlu membaca catatan aslinya.
+  diberi label, jadi penjual tetap perlu membaca catatan aslinya.
 
 ### MooBot
 
@@ -323,8 +323,8 @@ Ketiganya masuk Keterbatasan MooLabel.
   melewatinya (model utama dibalas 429) sehingga MooBot membalas 503.
 - RAG FAQ hanya mencakup 18 FAQ. Variasi pertanyaan dan set uji dibuat tim,
   bukan dari pertanyaan pelanggan asli, jadi hit@k di atas belum mewakili
-  pemakaian nyata. Pencarian TF-IDF berbasis kata, sehingga parafrase yang
-  kata-katanya jauh berbeda bisa tidak menemukan FAQ.
+  pemakaian nyata. Jalur cadangan TF-IDF berbasis kata, sehingga saat embedding
+  gagal, parafrase yang kata-katanya jauh berbeda bisa tidak menemukan FAQ.
 
 ## Struktur
 
