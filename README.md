@@ -80,7 +80,7 @@ Uji batas bundel Python Vercel (500 MB), 13 November 2026:
 | Item | Hasil |
 |---|---|
 | Commit | `50f379e` (`main`, PR #9) |
-| URL | https://macymoo-ai-irr1.vercel.app (proyek uji di akun pribadi; dipindah ke akun tim sebelum minggu 3) |
+| URL | https://macymoo-ai-irr1.vercel.app (proyek uji 13 Nov di akun Vercel pribadi; sejak 26 Nov juga dipakai production, belum dipindah ke akun tim) |
 | Library MooLabel | scikit-learn 1.7.2, scipy 1.16.3, numpy 2.2.6, joblib 1.6.0 |
 | Ukuran bundel (build log) | 238,01 MB sebelum dioptimasi Vercel; batas 500 MB |
 | Ukuran fungsi `/api/index` | 46,3 MB (Python 3.12, maks. 15 detik) |
@@ -310,7 +310,7 @@ Ketiganya masuk Keterbatasan MooLabel.
 ### MooBot
 
 - Hanya menjawab dari `context`. Hal di luar itu (mis. ongkir, DP, pembatalan)
-  diarahkan ke Nabila lewat WhatsApp.
+  diarahkan ke WhatsApp Macyourmoo.
 - Tidak menghitung total harga pesanan. MooBot menyebut harga per menu dan
   tambahan; totalnya terlihat di form pemesanan sebelum dikirim.
 - Tidak tahu tanggal hari ini kecuali dikirim di `context`.
