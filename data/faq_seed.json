@@ -80,14 +80,14 @@
     "id": "F12",
     "kategori": "Pembayaran",
     "pertanyaan": "Bayarnya pakai apa?",
-    "jawaban": "QRIS GoPay, transfer bank, atau tunai. QRIS dan rekening tampil di halaman tagihan.",
+    "jawaban": "QRIS GoPay, transfer bank, atau tunai saat pesanan diterima. QRIS dan nomor rekening tampil di link status setelah pesanan dikonfirmasi penjual.",
     "sumber": "8"
   },
   {
     "id": "F13",
     "kategori": "Pembayaran",
     "pertanyaan": "Kapan harus bayar?",
-    "jawaban": "Tagihan dikirim setelah pesanan dikonfirmasi. Untuk bayar di muka, batasnya 4 jam setelah tagihan dikirim.",
+    "jawaban": "Tagihan dikirim lewat WhatsApp setelah pesanan dikonfirmasi penjual. Untuk bayar di muka, batasnya 4 jam setelah tagihan dikirim. Untuk bayar setelah kirim, bayar saat pesanan diterima.",
     "sumber": "4, 6"
   },
   {
@@ -101,7 +101,7 @@
     "id": "F15",
     "kategori": "Pembayaran",
     "pertanyaan": "Sudah transfer, lalu apa?",
-    "jawaban": "Kirim bukti transfer ke Macyourmoo lewat WhatsApp. Penjual mengecek pembayaran lalu memperbarui status di link status.",
+    "jawaban": "Buka link status lalu ketuk Kirim Bukti via WA. Pesan berisi kode pesanan dan tagihan sudah terisi, tinggal lampirkan bukti transfernya. Penjual mengecek pembayaran lalu memperbarui status pesanan.",
     "sumber": "8"
   },
   {
@@ -115,7 +115,7 @@
     "id": "F17",
     "kategori": "Ubah, batal",
     "pertanyaan": "Bisa ubah atau batalkan pesanan?",
-    "jawaban": "Hubungi Macyourmoo lewat WhatsApp. Pembatalan dilakukan penjual; jika sudah bayar, uang dikembalikan lewat transfer.",
+    "jawaban": "Buka link status lalu ketuk Minta pembatalan, pilih alasan, dan kirim pesan WhatsApp yang sudah terisi. Pembatalan dilakukan penjual. Jika sudah bayar, pembatalan dan pengembalian dana dikonfirmasi dulu lewat chat dengan penjual. Untuk mengubah pesanan, hubungi Macyourmoo lewat WhatsApp.",
     "sumber": "5, 8"
   },
   {
