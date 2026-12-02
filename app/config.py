@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     # minimal 32 karakter supaya tidak bisa ditebak; app gagal start kalau lebih pendek
     internal_secret: str = Field(min_length=32)
+    # Swagger di /docs. Jangan dinyalakan di production.
+    docs_enabled: bool = False
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.1-flash-lite"
     gemini_fallback_model: str = ""  # opsional, dipakai kalau model utama gagal
