@@ -2,6 +2,10 @@
 
 Teks yang diindeks: pertanyaan FAQ + variasinya (data/faq_variasi.json), bukan jawaban.
 Skor satu FAQ = skor tertinggi dari kalimat-kalimatnya.
+
+Jalur utama: vektor embedding Gemini di vector database FAISS (IndexFlatIP, in-memory).
+Vektor disimpan di data/faq_vectors.json (dicek sha256-nya), lalu dimuat ke indeks FAISS saat start.
+Vektor sudah dinormalisasi, jadi inner product = cosine similarity. Cadangan: TF-IDF.
 """
 import asyncio
 import hashlib
@@ -12,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
+import faiss
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.pipeline import FeatureUnion
@@ -29,6 +34,8 @@ logger = get_logger("rag")
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 DIMENSI = 768
+# 90 vektor: pencarian satu thread sudah cukup cepat, dan serverless tidak perlu thread pool OpenMP
+faiss.omp_set_num_threads(1)
 
 
 @dataclass(frozen=True)
@@ -79,8 +86,8 @@ class RagIndex:
             ("char", TfidfVectorizer(preprocessor=clean, analyzer="char_wb", ngram_range=(2, 5), sublinear_tf=True)),
         ])
         self._x = normalize(self._tfidf.fit_transform([teks for _, teks in kalimat]))
-        self._v, alasan = self._muat_vektor(data_dir)
-        self.embed_siap = self._v is not None
+        self._faiss, alasan = self._muat_vektor(data_dir)
+        self.embed_siap = self._faiss is not None
         if alasan:
             logger.warning("RAG: embedding nonaktif, pakai TF-IDF (%s)", alasan)
 
@@ -106,7 +113,10 @@ class RagIndex:
         v = np.asarray([b["vektor"] for b in baris], dtype=float)
         if v.shape != (len(self.kalimat), DIMENSI):
             return None, "ukuran vektor tidak cocok"
-        return normalize(v), None
+        # IndexFlatIP = pencarian eksak (bukan perkiraan); id baris FAISS = urutan self.kalimat
+        index = faiss.IndexFlatIP(DIMENSI)
+        index.add(np.ascontiguousarray(normalize(v), dtype=np.float32))
+        return index, None
 
     @classmethod
     def load(cls, data_dir: Path = DATA_DIR) -> "RagIndex":
@@ -133,9 +143,17 @@ class RagIndex:
         skor = (self._x @ q.T).toarray().ravel()
         return self._peringkat(skor, min_skor, top_k, kecuali)
 
+    def skor_vektor(self, qvec: np.ndarray) -> np.ndarray:
+        """Skor cosine tiap kalimat dari FAISS, diurutkan kembali sesuai self.kalimat."""
+        q = np.ascontiguousarray(np.asarray(qvec, dtype=np.float32).reshape(1, -1))
+        # k = semua kalimat: skor per FAQ adalah maksimum dari kalimatnya, jadi semua skor dibutuhkan
+        skor, idx = self._faiss.search(q, self._faiss.ntotal)
+        hasil = np.zeros(len(self.kalimat), dtype=float)
+        hasil[idx[0]] = skor[0]
+        return hasil
 
     def cari_vektor(self, qvec: np.ndarray, min_skor: float, top_k: int, kecuali: str | None = None):
-        return self._peringkat(self._v @ qvec, min_skor, top_k, kecuali)
+        return self._peringkat(self.skor_vektor(qvec), min_skor, top_k, kecuali)
 
 
 @lru_cache(maxsize=1)
