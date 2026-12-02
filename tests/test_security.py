@@ -17,6 +17,30 @@ def test_dokumentasi_api_dimatikan(client, path):
     assert client.get(path).status_code == 404
 
 
+def test_docs_enabled_bawaan_mati():
+    from app.config import Settings
+
+    assert Settings(internal_secret="x" * 32, _env_file=None).docs_enabled is False
+
+
+def test_swagger_menyala_tetap_butuh_secret():
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    c = TestClient(create_app(docs_enabled=True))
+    assert c.get("/docs").status_code == 200
+    assert c.get("/redoc").status_code == 404
+    spec = c.get("/openapi.json").json()
+    assert {"/v1/health", "/v1/moobot/chat", "/v1/moolabel/predict"} <= set(spec["paths"])
+    # header secret muncul sebagai isian di Swagger
+    params = spec["paths"]["/v1/moolabel/predict"]["post"]["parameters"]
+    assert any(p["name"] == "x-internal-secret" and p["in"] == "header" for p in params)
+    # Swagger tidak membuka akses: tanpa secret tetap 401
+    body = {"items": [{"order_item_id": 1, "note": "saus pisah"}]}
+    assert c.post("/v1/moolabel/predict", json=body).status_code == 401
+
+
 @pytest.mark.parametrize("url,body", [
     (URL, BODY),
     ("/v1/moolabel/predict", {"items": [{"order_item_id": 1, "note": "saus pisah"}]}),

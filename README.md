@@ -56,7 +56,7 @@ membalas 503, sedangkan MooLabel tetap jalan.
 uvicorn app.main:app --reload --port 8000
 ```
 
-Semua endpoint ada di bawah `/v1`, dan `/docs` sengaja dimatikan (404).
+Semua endpoint ada di bawah `/v1`. `/docs` mati secara bawaan (404); cara menyalakannya ada di bawah.
 `GET /v1/health` bisa dipanggil tanpa secret. Endpoint lain butuh header
 `X-Internal-Secret` yang sama dengan `INTERNAL_SECRET`, kalau tidak dibalas 401:
 
@@ -69,10 +69,16 @@ curl -X POST http://localhost:8000/v1/moolabel/predict \
 ```
 
 Contoh kedua dibalas `model_version` `linsvm-v2` dengan label `saus_terpisah`.
+
+Untuk mencoba endpoint lewat Swagger, tambahkan `DOCS_ENABLED=true` di `.env`,
+jalankan ulang uvicorn, lalu buka http://localhost:8000/docs. Pilih endpoint,
+klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lalu
+**Execute**. Tanpa secret yang benar endpoint tetap membalas 401. Di production
+`DOCS_ENABLED` tidak diisi, jadi `/docs` dan `/openapi.json` tetap 404.
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (134 tes per 30 Nov 2026).
+Tes dijalankan dengan `pytest` dari root repo (136 tes per 2 Des 2026).
 
 ## Deploy
 

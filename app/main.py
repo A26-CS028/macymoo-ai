@@ -1,16 +1,26 @@
 from fastapi import FastAPI
 
+from .config import settings
 from .health import router as health_router
 from .moobot.router import router as moobot_router
 from .moolabel.router import router as moolabel_router
 
-app = FastAPI(
-    title="macymoo AI",
-    docs_url=None,  # service internal, dokumentasi dimatikan
-    redoc_url=None,
-    openapi_url=None,
-)
-# Semua endpoint di bawah /v1 sesuai kontrak (KF 9.8, docs/openapi.yaml di macymoo-fs)
-app.include_router(health_router, prefix="/v1")
-app.include_router(moobot_router, prefix="/v1")
-app.include_router(moolabel_router, prefix="/v1")
+
+def create_app(docs_enabled: bool = False) -> FastAPI:
+    # Service internal: Swagger mati kecuali DOCS_ENABLED=true (hanya untuk lokal).
+    # Endpoint tetap butuh X-Internal-Secret walaupun Swagger menyala.
+    app = FastAPI(
+        title="macymoo AI",
+        description="MooLabel dan MooBot. Isi header X-Internal-Secret di tiap endpoint (kecuali /v1/health).",
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs_enabled else None,
+    )
+    # Semua endpoint di bawah /v1 sesuai kontrak (KF 9.8, docs/openapi.yaml di macymoo-fs)
+    app.include_router(health_router, prefix="/v1")
+    app.include_router(moobot_router, prefix="/v1")
+    app.include_router(moolabel_router, prefix="/v1")
+    return app
+
+
+app = create_app(settings.docs_enabled)
