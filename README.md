@@ -176,6 +176,36 @@ Template tambahan v2 untuk `kemasan`, `saus_terpisah`, dan `alat_makan` menaikka
 
 v2 tidak diubah. Perbaikannya masuk v3: template train baru dan ambang per label dari CV.
 
+### Keseimbangan data antarkelas
+
+Jumlah catatan berlabel positif per label di `data/moolabel/moolabel_v2.csv`.
+Satu catatan bisa punya lebih dari satu label.
+
+| Label | Train (316) | Test (224) |
+|---|---|---|
+| saus_terpisah | 50 (15,8%) | 31 (13,8%) |
+| alergi | 43 (13,6%) | 30 (13,4%) |
+| kurangi_bahan | 50 (15,8%) | 32 (14,3%) |
+| tambah_bahan | 43 (13,6%) | 32 (14,3%) |
+| kemasan | 43 (13,6%) | 31 (13,8%) |
+| alat_makan | 43 (13,6%) | 36 (16,1%) |
+| waktu_antar | 43 (13,6%) | 27 (12,1%) |
+| titip_antar | 43 (13,6%) | 31 (13,8%) |
+| tanpa label | 56 (17,7%) | 26 (11,6%) |
+
+Antarlabel jumlahnya hampir sama (43 sampai 50 di train), karena `validate.py` di
+repo macymoo-ds mewajibkan minimal 40 positif per label di train dan 20 di test.
+Ketidakseimbangannya ada
+di dalam tiap label: model dilatih per label (one-vs-rest), dan untuk setiap
+label hanya sekitar 14 sampai 16% catatan yang positif.
+
+Penanganannya ada di `training/train.py`: `class_weight` (`None` atau `balanced`)
+ikut dicari bersama `C` lewat GroupKFold per `template_id`, dan pemilihannya
+memakai F1-macro, bukan akurasi, supaya label positif yang sedikit tetap
+berbobot. Hasilnya, Logistic Regression memilih `balanced` dan Linear SVM memilih
+`None` (tabel Evaluasi di atas). Data tidak di-oversample karena catatan sintetis
+dari template yang sama akan berulang dan GroupKFold jadi kurang jujur.
+
 ## Konteks MooBot dan RAG FAQ
 
 Setiap request ke `POST /v1/moobot/chat` membawa `context` (menu, tanggal
