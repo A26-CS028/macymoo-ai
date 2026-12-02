@@ -247,10 +247,11 @@ Skor sebuah FAQ adalah skor kalimatnya yang paling mirip.
 
 Indeks dibuat ulang dari JSON setiap start dan tidak disimpan sebagai file
 terpisah: dengan 90 vektor, membangunnya hanya butuh beberapa milidetik, dan
-`faq_vectors.json` tetap menjadi satu-satunya sumber yang dicek `sha256`-nya. Kalau tidak ada `GEMINI_API_KEY`,
-embedding gagal, lebih dari 1,5 detik, atau vektornya tidak cocok dengan data,
-pencarian memakai TF-IDF
-kata + karakter (setelah `preprocess.clean`). Waktu pencarian ikut dihitung dalam
+`faq_vectors.json` tetap menjadi satu-satunya sumber yang dicek `sha256`-nya.
+
+Kalau tidak ada `GEMINI_API_KEY`, embedding gagal atau lebih dari 1,5 detik,
+atau vektornya tidak cocok dengan data, pencarian memakai TF-IDF kata + karakter
+(setelah `preprocess.clean`). Waktu pencarian ikut dihitung dalam
 batas total 10 detik. Kalau tidak ada FAQ di atas ambang, blok `<faq>` tidak
 dikirim dan pertanyaan di luar topik tetap ditolak oleh aturan prompt.
 
