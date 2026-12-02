@@ -10,11 +10,11 @@ Keduanya berjalan sebagai satu proyek FastAPI di Vercel dan hanya dipanggil oleh
 
 Pelanggan menulis permintaan khusus di kolom catatan tiap item dengan bahasa bebas, misalnya "sausnya dipisah ya kak" atau "kirim sebelum jam 7 pagi". Penjual membaca catatan itu satu per satu saat menyiapkan daftar masak, jadi permintaan seperti alergi atau saus dipisah mudah terlewat ketika pesanan banyak. MooLabel memberi setiap catatan label dari 8 jenis permintaan yang dikonfirmasi penjual pada 13 November 2026 (`saus_terpisah`, `alergi`, `kurangi_bahan`, `tambah_bahan`, `kemasan`, `alat_makan`, `waktu_antar`, `titip_antar`). Label tampil di daftar masak di samping catatan asli. Satu catatan bisa berisi beberapa permintaan, jadi tugas model adalah klasifikasi multi-label.
 
-Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan batas waktu 3 detik (`AI_TIMEOUT_MS`). Kalau AI gagal atau dimatikan, pesanan tetap tersimpan dengan label kosong dan catatan asli tetap tampil (uji 13). Catatan yang bertentangan dengan opsi yang dipilih, misalnya memilih spicy tetapi menulis "jangan pedas", ditandai oleh aturan di backend (`noteRules.js` di macymoo-fs), bukan oleh model.
+Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan batas waktu 3 detik (`AI_TIMEOUT_MS`). Kalau AI gagal atau dimatikan, pesanan tetap tersimpan dengan label kosong dan catatan asli tetap tampil (uji 13). Catatan yang bertentangan dengan opsi yang dipilih, misalnya memilih spicy tetapi menulis "jangan pedas", ditandai oleh aturan di backend (`noteRules.js` di macymoo-fs); model tidak ikut menilai.
 
 ### MooBot
 
-MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, bukan dari ingatan model. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
+MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (embedding Gemini, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
 
 ## Sumber data
 
@@ -31,7 +31,8 @@ Setiap kali dataset disalin, tambahkan baris di tabel ini (`git log -1 --format=
 
 - FastAPI
 - scikit-learn (Logistic Regression dan Linear SVM)
-- Gemini (untuk MooBot)
+- Gemini lewat `google-genai` (untuk MooBot)
+- numpy dan joblib (pencarian FAQ dan pemuatan model)
 - pandas dan Jupyter (hanya untuk pelatihan)
 
 Versi scikit-learn di `training/requirements.txt` harus sama dengan yang di `requirements.txt` (serving).
@@ -192,9 +193,11 @@ tidak memuat harga; placeholder `{menu}` ditulis "(lihat MENU di konteks)".
 diindeks, dan 10 pertanyaan di luar topik untuk memilih ambang.
 
 Pertanyaan pelanggan di-embed dengan Gemini (`GEMINI_EMBED_MODEL`, 768 dimensi),
-lalu dibandingkan (cosine) dengan vektor setiap pertanyaan dan variasi FAQ. Skor
-sebuah FAQ adalah skor kalimatnya yang paling mirip. Kalau embedding gagal, lebih
-dari 1,5 detik, atau vektornya tidak cocok dengan data, pencarian memakai TF-IDF
+lalu dibandingkan (cosine) dengan 90 vektor di `data/faq_vectors.json`: 18
+pertanyaan FAQ dan 72 variasinya (model `gemini-embedding-001`). Skor sebuah FAQ
+adalah skor kalimatnya yang paling mirip. Kalau tidak ada `GEMINI_API_KEY`,
+embedding gagal, lebih dari 1,5 detik, atau vektornya tidak cocok dengan data,
+pencarian memakai TF-IDF
 kata + karakter (setelah `preprocess.clean`). Waktu pencarian ikut dihitung dalam
 batas total 10 detik. Kalau tidak ada FAQ di atas ambang, blok `<faq>` tidak
 dikirim dan pertanyaan di luar topik tetap ditolak oleh aturan prompt.
@@ -330,11 +333,13 @@ Ketiganya masuk Keterbatasan MooLabel.
 
 | Folder | Isi |
 |---|---|
+| `api/` | Titik masuk untuk Vercel (`api/index.py`) |
 | `app/` | FastAPI: `moolabel/` dan `moobot/` |
 | `models/` | Model terlatih dan metadatanya |
 | `training/` | Pelatihan dan evaluasi (tidak ikut deploy) |
-| `data/` | Dataset salinan dari macymoo-ds; `faq_seed.json`, `faq_variasi.json`, `faq_vectors.json` untuk RAG MooBot (hanya ketiganya yang ikut deploy) dan `faq_uji_retrieval.json` untuk `eval_rag` |
-| `tests/` | Pengujian |
+| `scripts/` | Skrip uji MooBot (`check_prompts`, `eval_rag`) dan pembuat vektor FAQ (`build_faq_vectors`) |
+| `data/` | Dataset MooLabel di `data/moolabel/` (salinan dari macymoo-ds); `faq_seed.json`, `faq_variasi.json`, `faq_vectors.json` untuk RAG MooBot (hanya ketiganya yang ikut deploy) dan `faq_uji_retrieval.json` untuk `eval_rag` |
+| `tests/` | Pengujian (`pytest`) |
 
 ## Repo terkait
 
