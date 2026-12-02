@@ -6,4 +6,6 @@ google-genai==3.3.0
 scikit-learn==1.7.2
 scipy==1.16.3
 numpy==2.2.6
+# MooBot RAG: vector database (IndexFlatIP) untuk vektor embedding FAQ
+faiss-cpu==1.12.0
 joblib==1.6.0

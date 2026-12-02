@@ -14,7 +14,7 @@ Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan 
 
 ### MooBot
 
-MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (embedding Gemini, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
+MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
 
 ## Sumber data
 
@@ -32,7 +32,8 @@ Setiap kali dataset disalin, tambahkan baris di tabel ini (`git log -1 --format=
 - FastAPI
 - scikit-learn (Logistic Regression dan Linear SVM)
 - Gemini lewat `google-genai` (untuk MooBot)
-- numpy dan joblib (pencarian FAQ dan pemuatan model)
+- FAISS (`faiss-cpu`) sebagai vector database RAG MooBot
+- numpy dan joblib (olah vektor dan pemuatan model)
 - pandas dan Jupyter (hanya untuk pelatihan)
 
 Versi scikit-learn di `training/requirements.txt` harus sama dengan yang di `requirements.txt` (serving).
@@ -78,7 +79,7 @@ klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lal
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (136 tes per 2 Des 2026).
+Tes dijalankan dengan `pytest` dari root repo (137 tes per 2 Des 2026).
 
 ## Deploy
 
@@ -228,13 +229,29 @@ tidak memuat harga; placeholder `{menu}` ditulis "(lihat MENU di konteks)".
 `data/faq_variasi.json` berisi 3 sampai 5 variasi pertanyaan per FAQ, yang ikut
 diindeks, dan 10 pertanyaan di luar topik untuk memilih ambang.
 
-Pertanyaan pelanggan di-embed dengan Gemini (`GEMINI_EMBED_MODEL`, 768 dimensi),
-lalu dibandingkan (cosine) dengan 90 vektor di `data/faq_vectors.json`: 18
-pertanyaan FAQ dan 72 variasinya (model `gemini-embedding-001`). Skor sebuah FAQ
-adalah skor kalimatnya yang paling mirip. Kalau tidak ada `GEMINI_API_KEY`,
-embedding gagal, lebih dari 1,5 detik, atau vektornya tidak cocok dengan data,
-pencarian memakai TF-IDF
-kata + karakter (setelah `preprocess.clean`). Waktu pencarian ikut dihitung dalam
+RAG MooBot terdiri dari tiga bagian:
+
+| Bagian | Yang dipakai |
+|---|---|
+| Model generation | Gemini (`GEMINI_MODEL`, cadangan `GEMINI_FALLBACK_MODEL`) |
+| Model embedding | `gemini-embedding-001` (`GEMINI_EMBED_MODEL`), 768 dimensi |
+| Vector database | FAISS `IndexFlatIP` (`faiss-cpu`), in-memory |
+
+Ada 90 vektor di `data/faq_vectors.json`: 18 pertanyaan FAQ dan 72 variasinya.
+Saat aplikasi start, vektor itu dicek (`sha256`, model, dimensi, urutan kalimat),
+dinormalisasi, lalu dimasukkan ke indeks FAISS. Pertanyaan pelanggan di-embed
+dengan Gemini, lalu dicari di indeks itu. Karena vektor sudah dinormalisasi,
+inner product sama dengan cosine similarity, dan `IndexFlatIP` mencari secara
+eksak (bukan perkiraan), jadi hasilnya sama dengan perhitungan cosine biasa.
+Skor sebuah FAQ adalah skor kalimatnya yang paling mirip.
+
+Indeks dibuat ulang dari JSON setiap start dan tidak disimpan sebagai file
+terpisah: dengan 90 vektor, membangunnya hanya butuh beberapa milidetik, dan
+`faq_vectors.json` tetap menjadi satu-satunya sumber yang dicek `sha256`-nya.
+
+Kalau tidak ada `GEMINI_API_KEY`, embedding gagal atau lebih dari 1,5 detik,
+atau vektornya tidak cocok dengan data, pencarian memakai TF-IDF kata + karakter
+(setelah `preprocess.clean`). Waktu pencarian ikut dihitung dalam
 batas total 10 detik. Kalau tidak ada FAQ di atas ambang, blok `<faq>` tidak
 dikirim dan pertanyaan di luar topik tetap ditolak oleh aturan prompt.
 
@@ -271,6 +288,13 @@ seharusnya mendapat FAQ (2 parafrase per FAQ, ditambah 2 kasus dari
 |---|---|---|---|---|
 | Embedding Gemini (dipakai) | 0,72 | 97,4% | 100,0% | 85,7% |
 | TF-IDF (cadangan) | 0,43 | 73,7% | 73,7% | 100,0% |
+
+Saat pencarian vektor dipindah dari numpy ke FAISS (2 Des 2026), kedua jalur
+diukur dengan embedding kueri yang sama (134 kueri: 72 variasi, 10 di luar
+topik, 52 set uji). Hasilnya sama persis: ambang 0,72, angka tabel di atas
+tidak berubah, dan tidak ada kueri yang top-3-nya berbeda. Tes
+`test_faiss_sama_dengan_cosine_numpy` memastikan skor FAISS sama dengan cosine
+numpy (selisih di bawah 0,00001, karena FAISS memakai float32).
 
 Pada jalur embedding, 2 dari 14 pertanyaan yang seharusnya tanpa FAQ masih
 mendapat F09 ("Berapa kalori Nutrimac?" dan "Nutrimac aman buat diet?").
@@ -364,6 +388,10 @@ Ketiganya masuk Keterbatasan MooLabel.
   bukan dari pertanyaan pelanggan asli, jadi hit@k di atas belum mewakili
   pemakaian nyata. Jalur cadangan TF-IDF berbasis kata, sehingga saat embedding
   gagal, parafrase yang kata-katanya jauh berbeda bisa tidak menemukan FAQ.
+- Indeks FAISS hanya ada di memori dan dibangun saat start. Cara ini cocok
+  untuk puluhan sampai ribuan vektor; bila FAQ bertambah jauh lebih banyak,
+  indeks perlu disimpan sebagai file atau diganti indeks perkiraan (mis. HNSW).
+  `faiss-cpu` menambah sekitar 130 MB ke bundel Vercel (batas 500 MB).
 
 ## Struktur
 

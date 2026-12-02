@@ -296,3 +296,30 @@ def test_pencarian_gagal_chat_tetap_jalan_tanpa_faq(monkeypatch, client, auth):
     monkeypatch.setattr(moobot_router, "ask_gemini", jawab)
     r = client.post("/v1/moobot/chat", json={"message": "menu apa saja", "context": "MENU"}, headers=auth)
     assert r.status_code == 200 and terkirim == [[]]
+
+
+def test_faiss_sama_dengan_cosine_numpy():
+    """FAISS (IndexFlatIP) harus memberi skor dan peringkat yang sama dengan cosine numpy biasa."""
+    import faiss
+    import numpy as np
+
+    ix = RagIndex.load()
+    assert ix.embed_siap is True
+    assert isinstance(ix._faiss, faiss.IndexFlatIP) and ix._faiss.ntotal == len(ix.kalimat) == 90
+    isi = json.loads((DATA_DIR / "faq_vectors.json").read_text(encoding="utf-8"))
+    v = np.asarray([b["vektor"] for b in isi["kalimat"]], dtype=float)
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+
+    rng = np.random.default_rng(42)
+    # kueri: vektor kalimat FAQ sendiri + campuran acak dua kalimat (mirip pertanyaan baru)
+    kueri = list(v) + [a + b for a, b in zip(v[rng.permutation(len(v))], v[rng.permutation(len(v))])]
+    for q in kueri:
+        q = q / np.linalg.norm(q)
+        np.testing.assert_allclose(ix.skor_vektor(q), v @ q, atol=1e-5)
+        lama = ix._peringkat(v @ q, 0.0, 3, None)
+        baru = ix.cari_vektor(q, 0.0, 3)
+        # FAISS memakai float32: urutan boleh beda hanya bila skornya seri (selisih < 1e-5)
+        assert [round(s, 4) for _, s in baru] == [round(s, 4) for _, s in lama]
+        for (fb, sb), (fl, sl) in zip(baru, lama):
+            seri = sum(abs(s - sl) < 1e-5 for _, s in lama) > 1
+            assert fb.id == fl.id or seri, (fb.id, fl.id, sb, sl)
