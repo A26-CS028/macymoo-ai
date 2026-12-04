@@ -18,7 +18,7 @@ MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesa
 
 ### Sentimen ulasan (model tambahan)
 
-Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label **positif** atau **negatif** pada komentar ulasan, supaya keluhan (pengiriman telat, makanan dingin, rasa keasinan) cepat terlihat saat ulasan menumpuk. Label hanya bantuan baca: penjual tetap memutuskan sendiri, dan ulasan negatif tidak boleh disembunyikan hanya karena negatif (hanya spam, kata kasar, atau data pribadi).
+Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca. Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
 
 Express memanggil `POST /v1/sentiment/predict` saat daftar ulasan di dasbor dibuka (batas waktu sama dengan MooLabel, `AI_TIMEOUT_MS`). Label tidak disimpan ke database. Kalau AI gagal, daftar ulasan tetap tampil tanpa label.
 
@@ -35,8 +35,8 @@ Dataset sentimen ulasan (`data/sentimen/sentimen_v1.csv`, disalin dari `sentimen
 
 | Sumber | Jumlah | Lisensi |
 |---|---|---|
-| **PRDECT-ID**: Sutoyo, R. dkk. (2022). *PRDECT-ID: Indonesian Product Reviews Dataset for Emotions Classification Tasks*. Mendeley Data, V1. https://doi.org/10.17632/574v66hf2v.1. Artikel: Data in Brief 44, 108554 | 5.288 ulasan produk Tokopedia dari 29 kategori (5.400 asli, 112 kembar dibuang) | CC BY 4.0 |
-| Ulasan makanan **sintetis** buatan tim (`sintetis_makanan.py` di macymoo-ds), kolom `source = sintetis` | 500 (8,6% dari total) | milik tim |
+| PRDECT-ID: Sutoyo, R. dkk. (2022). *PRDECT-ID: Indonesian Product Reviews Dataset for Emotions Classification Tasks*. Mendeley Data, V1. https://doi.org/10.17632/574v66hf2v.1. Artikel: Data in Brief 44, 108554 | 5.288 ulasan produk Tokopedia dari 29 kategori (5.400 asli, 112 kembar dibuang) | CC BY 4.0 |
+| Ulasan makanan sintetis buatan tim (`sintetis_makanan.py` di macymoo-ds), kolom `source = sintetis` | 500 (8,6% dari total) | milik tim |
 
 Dari PRDECT-ID hanya kolom ulasan, sentimen, dan kategori yang dipakai; label `Positive`/`Negative` diganti `positif`/`negatif`. Perubahan lengkap dan alasannya ada di README macymoo-ds (bagian Dataset sentimen ulasan). Commit asal di macymoo-ds: `0909f9c` (branch `feat/dataset-sentimen`).
 
@@ -241,9 +241,9 @@ Model terpilih: `sentimen-logreg-v1` (`models/sentimen-v1.joblib`, 2,6 MB). Atur
 
 Confusion matrix LR di test PRDECT-ID (baris = label asli): positif 478 benar dan 33 terbaca negatif; negatif 540 benar dan 11 terbaca positif.
 
-Uji makanan sintetis memakai template dan frasa yang tidak ada di train (termasuk negasi "ga kecewa", "nggak rugi"), jadi mengukur pola, bukan hafalan. Tetap saja datanya buatan tim, bukan ulasan pelanggan asli.
+Uji makanan sintetis memakai template dan frasa yang tidak ada di train, termasuk negasi "ga kecewa" dan "nggak rugi", sehingga model tidak bisa lulus hanya dengan menghafal kalimat train. Datanya tetap buatan tim.
 
-Mengapa ada data sintetis: model yang hanya dilatih PRDECT-ID (F1 test 0,961) salah membaca dua kalimat uji coba khas makanan pesan-antar, "Pengiriman telat sejam lebih, udah dingin pas sampe" (positif) dan "Ga nyesel beli nutrimac, sampe rumah masih anget" (negatif). Setelah 400 ulasan makanan sintetis ditambahkan ke train, enam kalimat uji coba di dasbor lokal terlabel benar. Cek ini tidak sepenuhnya independen karena frasa seperti "udah dingin pas sampe" dan "ga nyesel" ada di bank frasa train; ukuran yang independen adalah dua kolom test di tabel.
+Data sintetis ditambahkan karena model yang hanya dilatih PRDECT-ID (F1 test 0,961) salah membaca dua kalimat uji coba khas makanan pesan-antar, "Pengiriman telat sejam lebih, udah dingin pas sampe" (positif) dan "Ga nyesel beli nutrimac, sampe rumah masih anget" (negatif). Setelah 400 ulasan makanan sintetis ditambahkan ke train, enam kalimat uji coba di dasbor lokal terlabel benar. Frasa seperti "udah dingin pas sampe" dan "ga nyesel" ada di bank frasa train, jadi hasil enam kalimat itu tidak bisa dipakai sebagai ukuran. Ukuran yang independen ada di dua kolom test pada tabel.
 
 ## Konteks MooBot dan RAG FAQ
 
@@ -427,8 +427,8 @@ Ketiganya masuk Keterbatasan MooLabel.
 
 ### Sentimen ulasan
 
-- Data publiknya ulasan produk e-commerce umum (hanya 200 dari 5.400 berkategori Food and Drink), dan data makanannya sintetis. Belum ada ulasan pelanggan macyourmoo untuk menguji model (per 4 Des 2026 baru 1 ulasan uji).
-- Hanya dua kelas. Ulasan campuran ("enak tapi telat") atau netral ("biasa aja") tetap dipaksa positif atau negatif; skor yang dekat 0,5 berarti model ragu.
+- Data publiknya ulasan produk e-commerce umum (hanya 200 dari 5.400 berkategori Food and Drink), dan ulasan makanannya buatan tim. Model belum bisa diuji dengan ulasan pelanggan macyourmoo karena per 4 Des 2026 baru ada 1 ulasan uji.
+- Model hanya mengenal dua kelas, jadi ulasan campuran ("enak tapi telat") atau netral ("biasa aja") tetap dipaksa positif atau negatif. Skor yang dekat 0,5 berarti model ragu.
 - Negasi dan sarkasme masih bisa salah dibaca, terutama bentuk yang tidak ada di data latih.
 - Lisensi PRDECT-ID CC BY 4.0 mewajibkan atribusi (tabel Sumber data). Artikelnya menyebut data dibuka untuk keperluan akademik dan penelitian; proyek ini capstone akademik.
 
