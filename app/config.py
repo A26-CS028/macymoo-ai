@@ -40,5 +40,9 @@ class Settings(BaseSettings):
     moolabel_model_path: str = "models/moolabel-v2.joblib"
     moolabel_model_sha256: str = "d3e13781abadbeeca35451fa952586cbc24b923f2b947ba53176d1d8b4b3cefb"
 
+    # Sentimen ulasan (model tambahan): sama dengan MooLabel, file dimuat hanya jika sha256-nya sama
+    sentimen_model_path: str = "models/sentimen-v1.joblib"
+    sentimen_model_sha256: str = "b92d5718430b135ada8bd688f3137f9c8941c8830ae72e37f9b74abae53c1f14"
+
 
 settings = Settings()
