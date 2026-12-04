@@ -12,3 +12,6 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+    # Tambahan (tidak mengubah kontrak lama): hasil klasifikasi intent dan penanda keluhan
+    intent: str | None = None
+    escalate: bool = False

@@ -1,0 +1,159 @@
+{
+  "data": "data/intent/intent_v1.csv",
+  "jumlah_train": 580,
+  "jumlah_test": 185,
+  "labels": [
+    "keluhan",
+    "lainnya",
+    "pemesanan",
+    "tanya_produk"
+  ],
+  "prep_version": "prep-v1",
+  "sklearn_version": "1.7.2",
+  "hasil": {
+    "logreg": {
+      "C": 100,
+      "class_weight": "balanced",
+      "f1_macro_cv_train": 0.8185,
+      "f1_macro_test": 0.9089,
+      "laporan_test": {
+        "keluhan": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.9411764705882353,
+          "support": 45.0
+        },
+        "lainnya": {
+          "precision": 0.8958333333333334,
+          "recall": 0.86,
+          "f1-score": 0.8775510204081632,
+          "support": 50.0
+        },
+        "pemesanan": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1-score": 0.9473684210526315,
+          "support": 45.0
+        },
+        "tanya_produk": {
+          "precision": 0.851063829787234,
+          "recall": 0.8888888888888888,
+          "f1-score": 0.8695652173913043,
+          "support": 45.0
+        },
+        "accuracy": 0.9081081081081082,
+        "macro avg": {
+          "precision": 0.9117242907801418,
+          "recall": 0.9094444444444444,
+          "f1-score": 0.9089152823600836,
+          "support": 185.0
+        },
+        "weighted avg": {
+          "precision": 0.9112948054437416,
+          "recall": 0.9081081081081082,
+          "f1-score": 0.9080675996046261,
+          "support": 185.0
+        }
+      },
+      "confusion_matrix_test": [
+        [
+          40,
+          5,
+          0,
+          0
+        ],
+        [
+          0,
+          43,
+          0,
+          7
+        ],
+        [
+          0,
+          0,
+          45,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          40
+        ]
+      ]
+    },
+    "linsvm": {
+      "C": 0.1,
+      "class_weight": "balanced",
+      "f1_macro_cv_train": 0.8163,
+      "f1_macro_test": 0.9082,
+      "laporan_test": {
+        "keluhan": {
+          "precision": 1.0,
+          "recall": 0.8666666666666667,
+          "f1-score": 0.9285714285714286,
+          "support": 45.0
+        },
+        "lainnya": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1-score": 0.9,
+          "support": 50.0
+        },
+        "pemesanan": {
+          "precision": 0.8823529411764706,
+          "recall": 1.0,
+          "f1-score": 0.9375,
+          "support": 45.0
+        },
+        "tanya_produk": {
+          "precision": 0.8666666666666667,
+          "recall": 0.8666666666666667,
+          "f1-score": 0.8666666666666667,
+          "support": 45.0
+        },
+        "accuracy": 0.9081081081081082,
+        "macro avg": {
+          "precision": 0.9122549019607843,
+          "recall": 0.9083333333333333,
+          "f1-score": 0.9081845238095239,
+          "support": 185.0
+        },
+        "weighted avg": {
+          "precision": 0.9119236883942765,
+          "recall": 0.9081081081081082,
+          "f1-score": 0.9079633204633204,
+          "support": 185.0
+        }
+      },
+      "confusion_matrix_test": [
+        [
+          39,
+          5,
+          0,
+          1
+        ],
+        [
+          0,
+          45,
+          0,
+          5
+        ],
+        [
+          0,
+          0,
+          45,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          39
+        ]
+      ]
+    }
+  },
+  "terpilih": "logreg-intent-v1",
+  "model_sha256": "8ed5304a24a331681827a7402b804ca5b9482f74acda22e968640c832c689b32"
+}
