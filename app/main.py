@@ -4,6 +4,7 @@ from .config import settings
 from .health import router as health_router
 from .moobot.router import router as moobot_router
 from .moolabel.router import router as moolabel_router
+from .sentimen.router import router as sentimen_router
 
 
 def create_app(docs_enabled: bool = False) -> FastAPI:
@@ -20,6 +21,7 @@ def create_app(docs_enabled: bool = False) -> FastAPI:
     app.include_router(health_router, prefix="/v1")
     app.include_router(moobot_router, prefix="/v1")
     app.include_router(moolabel_router, prefix="/v1")
+    app.include_router(sentimen_router, prefix="/v1")
     return app
 
 

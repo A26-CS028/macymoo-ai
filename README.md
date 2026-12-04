@@ -16,6 +16,12 @@ Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan 
 
 MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
 
+### Sentimen ulasan (model tambahan)
+
+Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca. Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
+
+Express memanggil `POST /v1/sentiment/predict` saat daftar ulasan di dasbor dibuka (batas waktu sama dengan MooLabel, `AI_TIMEOUT_MS`). Label tidak disimpan ke database. Kalau AI gagal, daftar ulasan tetap tampil tanpa label.
+
 ## Sumber data
 
 Dataset MooLabel dibuat di [macymoo-ds](https://github.com/A26-CS028/macymoo-ds), lalu disalin ke repo ini.
@@ -25,12 +31,21 @@ Dataset MooLabel dibuat di [macymoo-ds](https://github.com/A26-CS028/macymoo-ds)
 | `data/moolabel/moolabel_v1.csv` | v1 (477 catatan) | `23cd83b` |
 | `data/moolabel/moolabel_v2.csv` | v2 (540 catatan, data uji dibekukan 18 Nov) | `3bf5980` |
 
+Dataset sentimen ulasan (`data/sentimen/sentimen_v1.csv`, disalin dari `sentimen-dataset/output/` di macymoo-ds):
+
+| Sumber | Jumlah | Lisensi |
+|---|---|---|
+| PRDECT-ID: Sutoyo, R. dkk. (2022). *PRDECT-ID: Indonesian Product Reviews Dataset for Emotions Classification Tasks*. Mendeley Data, V1. https://doi.org/10.17632/574v66hf2v.1. Artikel: Data in Brief 44, 108554 | 5.288 ulasan produk Tokopedia dari 29 kategori (5.400 asli, 112 kembar dibuang) | CC BY 4.0 |
+| Ulasan makanan sintetis buatan tim (`sintetis_makanan.py` di macymoo-ds), kolom `source = sintetis` | 500 (8,6% dari total) | milik tim |
+
+Dari PRDECT-ID hanya kolom ulasan, sentimen, dan kategori yang dipakai; label `Positive`/`Negative` diganti `positif`/`negatif`. Perubahan lengkap dan alasannya ada di README macymoo-ds (bagian Dataset sentimen ulasan). Commit asal di macymoo-ds: `0909f9c` (branch `feat/dataset-sentimen`).
+
 Setiap kali dataset disalin, tambahkan baris di tabel ini (`git log -1 --format=%h -- moolabel-dataset/output/moolabel_vN.csv` di macymoo-ds) dan naikkan `VERSI` di `training/train.py`.
 
 ## Library
 
 - FastAPI
-- scikit-learn (Logistic Regression dan Linear SVM)
+- scikit-learn (Logistic Regression dan Linear SVM, untuk MooLabel dan sentimen ulasan)
 - Gemini lewat `google-genai` (untuk MooBot)
 - FAISS (`faiss-cpu`) sebagai vector database RAG MooBot
 - numpy dan joblib (olah vektor dan pemuatan model)
@@ -79,7 +94,7 @@ klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lal
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (137 tes per 2 Des 2026).
+Tes dijalankan dengan `pytest` dari root repo (147 tes per 4 Des 2026).
 
 ## Deploy
 
@@ -212,6 +227,23 @@ memakai F1-macro, bukan akurasi, supaya label positif yang sedikit tetap
 berbobot. Hasilnya, Logistic Regression memilih `balanced` dan Linear SVM memilih
 `None` (tabel Evaluasi di atas). Data tidak di-oversample karena catatan sintetis
 dari template yang sama akan berulang dan GroupKFold jadi kurang jujur.
+
+### Sentimen ulasan
+
+Dari `training/reports/metrics_sentimen_v1.json` (`python -m training.train_sentimen`). Train 4.626 ulasan (4.226 PRDECT-ID + 400 sintetis), test 1.162 (1.062 PRDECT-ID + 100 sintetis). Fitur sama dengan MooLabel: TF-IDF kata (1,2) + char_wb (2,5) setelah `preprocess.clean`. `C` dan `class_weight` dipilih dengan StratifiedKFold 5 fold di data train, memakai F1-macro.
+
+| Model | C | class_weight | F1-macro CV train | F1-macro test PRDECT-ID (1.062) | F1-macro uji makanan sintetis (100) | F1-macro Food and Drink PRDECT-ID (39) |
+|---|---|---|---|---|---|---|
+| Logistic Regression | 30 | balanced | 0,9617 | 0,9584 | 0,9195 | 0,9732 |
+| Linear SVM | 3 | balanced | 0,9632 | 0,9641 | 0,9195 | 1,0000 |
+
+Model terpilih: `sentimen-logreg-v1` (`models/sentimen-v1.joblib`, 2,6 MB). Aturannya sama dengan MooLabel: model dipilih dari F1-macro CV train, dan selisih di bawah 0,01 dianggap seri sehingga Logistic Regression yang dipakai. Selisih CV di sini 0,0015, jadi seri, walaupun SVM sedikit lebih tinggi di test. Skor di respons API adalah sigmoid dari `decision_function` untuk kelas positif; label `positif` bila skor ≥ 0,5.
+
+Confusion matrix LR di test PRDECT-ID (baris = label asli): positif 478 benar dan 33 terbaca negatif; negatif 540 benar dan 11 terbaca positif.
+
+Uji makanan sintetis memakai template dan frasa yang tidak ada di train, termasuk negasi "ga kecewa" dan "nggak rugi", sehingga model tidak bisa lulus hanya dengan menghafal kalimat train. Datanya tetap buatan tim.
+
+Data sintetis ditambahkan karena model yang hanya dilatih PRDECT-ID (F1 test 0,961) salah membaca dua kalimat uji coba khas makanan pesan-antar, "Pengiriman telat sejam lebih, udah dingin pas sampe" (positif) dan "Ga nyesel beli nutrimac, sampe rumah masih anget" (negatif). Setelah 400 ulasan makanan sintetis ditambahkan ke train, enam kalimat uji coba di dasbor lokal terlabel benar. Frasa seperti "udah dingin pas sampe" dan "ga nyesel" ada di bank frasa train, jadi hasil enam kalimat itu tidak bisa dipakai sebagai ukuran. Ukuran yang independen ada di dua kolom test pada tabel.
 
 ## Konteks MooBot dan RAG FAQ
 
@@ -393,16 +425,23 @@ Ketiganya masuk Keterbatasan MooLabel.
   indeks perlu disimpan sebagai file atau diganti indeks perkiraan (mis. HNSW).
   `faiss-cpu` menambah sekitar 130 MB ke bundel Vercel (batas 500 MB).
 
+### Sentimen ulasan
+
+- Data publiknya ulasan produk e-commerce umum (hanya 200 dari 5.400 berkategori Food and Drink), dan ulasan makanannya buatan tim. Model belum bisa diuji dengan ulasan pelanggan macyourmoo karena per 4 Des 2026 baru ada 1 ulasan uji.
+- Model hanya mengenal dua kelas, jadi ulasan campuran ("enak tapi telat") atau netral ("biasa aja") tetap dipaksa positif atau negatif. Skor yang dekat 0,5 berarti model ragu.
+- Negasi dan sarkasme masih bisa salah dibaca, terutama bentuk yang tidak ada di data latih.
+- Lisensi PRDECT-ID CC BY 4.0 mewajibkan atribusi (tabel Sumber data). Artikelnya menyebut data dibuka untuk keperluan akademik dan penelitian; proyek ini capstone akademik.
+
 ## Struktur
 
 | Folder | Isi |
 |---|---|
 | `api/` | Titik masuk untuk Vercel (`api/index.py`) |
-| `app/` | FastAPI: `moolabel/` dan `moobot/` |
+| `app/` | FastAPI: `moolabel/`, `moobot/`, dan `sentimen/` |
 | `models/` | Model terlatih dan metadatanya |
 | `training/` | Pelatihan dan evaluasi (tidak ikut deploy) |
 | `scripts/` | Skrip uji MooBot (`check_prompts`, `eval_rag`) dan pembuat vektor FAQ (`build_faq_vectors`) |
-| `data/` | Dataset MooLabel di `data/moolabel/` (salinan dari macymoo-ds); `faq_seed.json`, `faq_variasi.json`, `faq_vectors.json` untuk RAG MooBot (hanya ketiganya yang ikut deploy) dan `faq_uji_retrieval.json` untuk `eval_rag` |
+| `data/` | Dataset MooLabel di `data/moolabel/` dan sentimen di `data/sentimen/` (salinan dari macymoo-ds); `faq_seed.json`, `faq_variasi.json`, `faq_vectors.json` untuk RAG MooBot (hanya ketiganya yang ikut deploy) dan `faq_uji_retrieval.json` untuk `eval_rag` |
 | `tests/` | Pengujian (`pytest`) |
 
 ## Repo terkait

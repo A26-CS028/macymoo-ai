@@ -1,0 +1,77 @@
+{
+  "data": "data/sentimen/sentimen_v1.csv",
+  "jumlah_train": 4626,
+  "jumlah_test": 1162,
+  "sumber": "PRDECT-ID (Sutoyo dkk. 2022, https://doi.org/10.17632/574v66hf2v.1, CC BY 4.0) + ulasan makanan sintetis tim",
+  "jumlah_test_food_and_drink": 39,
+  "per_sumber": {
+    "prdect-id_train": 4226,
+    "prdect-id_test": 1062,
+    "sintetis_train": 400,
+    "sintetis_test": 100
+  },
+  "per_kelas_train": {
+    "negatif": 2395,
+    "positif": 2231
+  },
+  "per_kelas_test": {
+    "negatif": 601,
+    "positif": 561
+  },
+  "prep_version": "prep-v1",
+  "sklearn_version": "1.7.2",
+  "hasil": {
+    "logreg": {
+      "C": 30,
+      "class_weight": "balanced",
+      "f1_macro_cv_train": 0.9617,
+      "f1_macro_test": 0.9551,
+      "akurasi_test": 0.9552,
+      "f1_macro_test_prdect": 0.9584,
+      "f1_macro_test_sintetis_makanan": 0.9195,
+      "f1_per_kelas_test": {
+        "positif": 0.9524,
+        "negatif": 0.9578
+      },
+      "confusion_matrix_test_prdect": [
+        [
+          478,
+          33
+        ],
+        [
+          11,
+          540
+        ]
+      ],
+      "f1_macro_test_food_and_drink": 0.9732,
+      "jumlah_salah_test": 52
+    },
+    "linsvm": {
+      "C": 3,
+      "class_weight": "balanced",
+      "f1_macro_cv_train": 0.9632,
+      "f1_macro_test": 0.9603,
+      "akurasi_test": 0.9604,
+      "f1_macro_test_prdect": 0.9641,
+      "f1_macro_test_sintetis_makanan": 0.9195,
+      "f1_per_kelas_test": {
+        "positif": 0.9579,
+        "negatif": 0.9627
+      },
+      "confusion_matrix_test_prdect": [
+        [
+          481,
+          30
+        ],
+        [
+          8,
+          543
+        ]
+      ],
+      "f1_macro_test_food_and_drink": 1.0,
+      "jumlah_salah_test": 46
+    }
+  },
+  "terpilih": "sentimen-logreg-v1",
+  "model_sha256": "b92d5718430b135ada8bd688f3137f9c8941c8830ae72e37f9b74abae53c1f14"
+}
