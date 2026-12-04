@@ -190,7 +190,7 @@ Express dengan macymoo-fs PR #117):
 | 2 chat lewat widget website | Pertanyaan tagihan dijawab; keluhan dibalas permintaan maaf dengan tombol WhatsApp |
 | Runtime Logs | Baris `moobot intent=` tercatat tanpa isi pesan; model utama Gemini beberapa kali timeout 3 detik |
 
-Sampainya notifikasi keluhan ke Telegram admin belum dicek dalam uji ini.
+Notifikasi keluhan diterima di Telegram admin pada uji ini.
 
 ## Evaluasi
 
