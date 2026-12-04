@@ -1,8 +1,8 @@
 # macymoo-ai
 
 Layanan AI proyek macymoo (UMKM macyourmoo), Capstone Asah 2026, Tim A26-CS028.
-Isinya dua fitur: MooLabel (pelabelan catatan pesanan) dan MooBot (chatbot FAQ pembeli).
-Keduanya berjalan sebagai satu proyek FastAPI di Vercel dan hanya dipanggil oleh backend Express (macymoo-fs) lewat HTTP.
+Isinya MooLabel (pelabelan catatan pesanan), MooBot (chatbot FAQ pembeli dengan klasifikasi intent), dan model tambahan sentimen ulasan.
+Semuanya berjalan sebagai satu proyek FastAPI di Vercel dan hanya dipanggil oleh backend Express (macymoo-fs) lewat HTTP.
 
 ## Masalah
 
@@ -23,9 +23,11 @@ Sebelum ke Gemini, pesan MooBot diklasifikasi ke 4 intent (`tanya_produk`, `peme
 | Hasil | Alur |
 |---|---|
 | `tanya_produk`, `pemesanan` | RAG FAQ lalu Gemini |
-| `keluhan`, keyakinan >= 0,7 | Balasan maaf tanpa Gemini dan `escalate: true`; Express (macymoo-fs) yang memberi tahu pemilik |
+| `keluhan`, keyakinan >= 0,7 | Balasan maaf tanpa Gemini dan `escalate: true`; Express (macymoo-fs) mengabari admin lewat Telegram tanpa isi pesan |
 | `lainnya`, keyakinan >= 0,7 | Penolakan sopan tanpa Gemini |
 | Keyakinan rendah atau model gagal dimuat | RAG FAQ lalu Gemini |
+
+`POST /v1/moobot/chat` membalas `reply`, `intent` (`null` bila model intent tidak bisa dipakai), dan `escalate`. Express hanya meneruskan `reply` ke browser.
 
 Model intent adalah model terpisah dari MooLabel: MooLabel memberi label pada catatan pesanan, sedangkan intent membaca pertanyaan di chat. Keduanya memakai preprocessing yang sama (`preprocess.clean`).
 
@@ -62,7 +64,7 @@ Setiap kali dataset disalin, tambahkan baris di tabel ini (`git log -1 --format=
 ## Library
 
 - FastAPI
-- scikit-learn (Logistic Regression dan Linear SVM, untuk MooLabel dan sentimen ulasan)
+- scikit-learn (Logistic Regression dan Linear SVM, untuk MooLabel, intent MooBot, dan sentimen ulasan)
 - Gemini lewat `google-genai` (untuk MooBot)
 - FAISS (`faiss-cpu`) sebagai vector database RAG MooBot
 - numpy dan joblib (olah vektor dan pemuatan model)
@@ -175,6 +177,20 @@ bawah sudah tanpa jeda itu.
 
 Belum dicek apakah pencarian embedding tetap di bawah 1,5 detik dalam anggaran
 10 detik. URL production berubah bila proyek dipindah ke akun tim.
+
+Uji klasifikasi intent di production, 4 Desember 2026 19.46 WIB (commit `639f78d`, PR #54;
+Express dengan macymoo-fs PR #117):
+
+| Item | Hasil |
+|---|---|
+| 7 chat langsung ke FastAPI | 6 dibalas 200, 1 dibalas 503 setelah 9,5 detik ("halal ga kak"; diulang: 200) |
+| Pertanyaan di luar konteks | Ditolak di gerbang tanpa Gemini (0,8 detik) |
+| Keluhan | `intent` `keluhan`, `escalate: true`, tanpa Gemini (0,6 detik) |
+| "tagihan harus dilunasi kapan", "halal ga kak", "saya alergi kacang, aman ga?" | Diteruskan ke Gemini (`escalate: false`) |
+| 2 chat lewat widget website | Pertanyaan tagihan dijawab; keluhan dibalas permintaan maaf dengan tombol WhatsApp |
+| Runtime Logs | Baris `moobot intent=` tercatat tanpa isi pesan; model utama Gemini beberapa kali timeout 3 detik |
+
+Notifikasi keluhan diterima di Telegram admin pada uji ini.
 
 ## Evaluasi
 
