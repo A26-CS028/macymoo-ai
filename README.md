@@ -245,6 +245,29 @@ Uji makanan sintetis memakai template dan frasa yang tidak ada di train, termasu
 
 Data sintetis ditambahkan karena model yang hanya dilatih PRDECT-ID (F1 test 0,961) salah membaca dua kalimat uji coba khas makanan pesan-antar, "Pengiriman telat sejam lebih, udah dingin pas sampe" (positif) dan "Ga nyesel beli nutrimac, sampe rumah masih anget" (negatif). Setelah 400 ulasan makanan sintetis ditambahkan ke train, enam kalimat uji coba di dasbor lokal terlabel benar. Frasa seperti "udah dingin pas sampe" dan "ga nyesel" ada di bank frasa train, jadi hasil enam kalimat itu tidak bisa dipakai sebagai ukuran. Ukuran yang independen ada di dua kolom test pada tabel.
 
+### Ablasi fitur
+
+Dari `training/reports/ablasi_fitur.json` (`python -m training.ablasi_fitur`, ±2,5 menit). Tujuannya mengukur pengaruh tiap bagian fitur teks. Per varian hanya fitur yang diubah; jenis model tetap sama dengan model terpilih (MooLabel LinearSVC, sentimen Logistic Regression), dan `C`/`class_weight` dipilih ulang dari CV train seperti di `train.py`. Data test hanya dilaporkan. Varian [produksi] menghasilkan angka yang sama persis dengan `metrics_v2.json` dan `metrics_sentimen_v1.json` (dicek `tests/test_ablasi_fitur.py`).
+
+| Varian fitur | MooLabel CV train | MooLabel test | Sentimen CV train | Sentimen test PRDECT-ID | Sentimen uji makanan sintetis |
+|---|---|---|---|---|---|
+| kata (1,1) | **0,6882** | 0,6423 | 0,9482 | 0,9518 | 0,8990 |
+| kata (1,2) | 0,6170 | 0,6640 | 0,9614 | **0,9584** | **0,9599** |
+| char_wb (2,5) | 0,6779 | **0,6858** | 0,9454 | 0,9452 | 0,8887 |
+| kata (1,2) + char_wb (2,5) [produksi] | 0,6657 | 0,6703 | **0,9617** | **0,9584** | 0,9195 |
+| produksi tanpa `preprocess.clean` | 0,6663 | 0,6837 | 0,9597 | **0,9584** | 0,9195 |
+
+Semua angka F1-macro. Temuan:
+
+- **MooLabel: n-gram karakter yang paling membantu di data baru.** Semua varian yang memakai char_wb mencapai F1 test 0,670 sampai 0,686, sedangkan varian kata saja 0,642 sampai 0,664. Data test v2 berisi kata yang tidak ada di train ("skip", "dikurangi", "usahain datang"); kemungkinan n-gram karakter masih menangkap potongan kata seperti "kurang" di "dikurangi", sedangkan fitur kata menganggapnya kata yang tidak dikenal.
+- **MooLabel: CV train dan test tidak sejalan.** Menurut CV, kata (1,1) paling tinggi (0,688), tetapi di test justru paling rendah (0,642). Train hanya 316 catatan dari 62 template, jadi tiap fold GroupKFold hanya berisi ±12 template dan skor CV mudah bergeser. Karena itu selisih antarvarian di bawah ±0,02 belum bisa disebut lebih baik.
+- **MooLabel: `preprocess.clean` tidak menaikkan skor.** CV sama (0,6657 vs 0,6663) dan test sedikit lebih tinggi tanpa clean (0,6837 vs 0,6703), selisih yang masih di dalam rentang goyah di atas.
+- **Sentimen: bigram kata yang paling berpengaruh.** Dari kata (1,1) ke kata (1,2), CV naik 0,013 dan uji makanan sintetis naik 0,061; dugaannya, bigram menangkap negasi seperti "ga kecewa" dan "nggak rugi" yang ada di uji makanan. char_wb saja paling rendah di semua kolom.
+- **Sentimen: char_wb tidak menambah apa pun di data publik dan menurunkan skor di uji makanan.** Kata (1,2) dan produksi sama di CV (selisih 0,0003) dan sama persis di test PRDECT-ID, tetapi di uji makanan sintetis kata (1,2) lebih tinggi (0,9599 vs 0,9195). Uji makanan hanya 100 ulasan buatan tim, jadi selisih ini petunjuk, bukan bukti kuat.
+- **Sentimen: `preprocess.clean` tidak berpengaruh** pada kedua kolom test (angkanya sama persis).
+
+Model produksi (`linsvm-v2`, `sentimen-logreg-v1`) tidak diubah. Untuk sentimen, selisih CV kata (1,2) dan produksi di bawah batas seri 0,01. Untuk MooLabel, CV memang menunjuk kata (1,1), tetapi varian itu yang paling rendah di test, jadi CV dengan 62 template belum cukup stabil untuk memilih fitur; v2 juga sudah dibekukan dan perubahan masuk v3. Usulan untuk versi berikutnya: MooLabel v3 mencoba char_wb saja dan tanpa `clean` bersama template train baru, dan sentimen v2 mencoba kata (1,2) saja. Keduanya tetap dipilih dari CV, dengan data test yang dibekukan sebelum percobaan.
+
 ## Konteks MooBot dan RAG FAQ
 
 Setiap request ke `POST /v1/moobot/chat` membawa `context` (menu, tanggal

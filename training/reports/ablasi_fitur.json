@@ -1,0 +1,86 @@
+{
+  "catatan": "Satu bagian fitur diubah per varian; jenis model tetap; C/class_weight dipilih dari CV train per varian.",
+  "prep_version": "prep-v1",
+  "sklearn_version": "1.7.2",
+  "moolabel": {
+    "data": "data/moolabel/moolabel_v2.csv",
+    "model": "LinearSVC (one-vs-rest)",
+    "jumlah_train": 316,
+    "jumlah_test": 224,
+    "varian": {
+      "kata (1,1)": {
+        "C": 10,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.6882,
+        "f1_macro_test": 0.6423
+      },
+      "kata (1,2)": {
+        "C": 1,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.617,
+        "f1_macro_test": 0.664
+      },
+      "char_wb (2,5)": {
+        "C": 100,
+        "class_weight": null,
+        "f1_macro_cv_train": 0.6779,
+        "f1_macro_test": 0.6858
+      },
+      "kata (1,2) + char_wb (2,5) [produksi]": {
+        "C": 30,
+        "class_weight": null,
+        "f1_macro_cv_train": 0.6657,
+        "f1_macro_test": 0.6703
+      },
+      "produksi tanpa preprocess.clean": {
+        "C": 10,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.6663,
+        "f1_macro_test": 0.6837
+      }
+    }
+  },
+  "sentimen": {
+    "data": "data/sentimen/sentimen_v1.csv",
+    "model": "Logistic Regression",
+    "jumlah_train": 4626,
+    "jumlah_test": 1162,
+    "varian": {
+      "kata (1,1)": {
+        "C": 10,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.9482,
+        "f1_macro_test_prdect": 0.9518,
+        "f1_macro_test_sintetis_makanan": 0.899
+      },
+      "kata (1,2)": {
+        "C": 100,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.9614,
+        "f1_macro_test_prdect": 0.9584,
+        "f1_macro_test_sintetis_makanan": 0.9599
+      },
+      "char_wb (2,5)": {
+        "C": 10,
+        "class_weight": null,
+        "f1_macro_cv_train": 0.9454,
+        "f1_macro_test_prdect": 0.9452,
+        "f1_macro_test_sintetis_makanan": 0.8887
+      },
+      "kata (1,2) + char_wb (2,5) [produksi]": {
+        "C": 30,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.9617,
+        "f1_macro_test_prdect": 0.9584,
+        "f1_macro_test_sintetis_makanan": 0.9195
+      },
+      "produksi tanpa preprocess.clean": {
+        "C": 30,
+        "class_weight": "balanced",
+        "f1_macro_cv_train": 0.9597,
+        "f1_macro_test_prdect": 0.9584,
+        "f1_macro_test_sintetis_makanan": 0.9195
+      }
+    }
+  }
+}
