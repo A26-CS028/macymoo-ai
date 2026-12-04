@@ -43,9 +43,9 @@ class Settings(BaseSettings):
     # Intent MooBot (side quest): file dimuat hanya jika sha256-nya sama, seperti MooLabel
     intent_model_path: str = "models/intent-v1.joblib"
     intent_model_sha256: str = "8ed5304a24a331681827a7402b804ca5b9482f74acda22e968640c832c689b32"
-    # keluhan diteruskan ke pemilik walau keyakinan sedang (salah teruskan murah, terlewat mahal);
-    # penolakan "lainnya" tanpa Gemini butuh keyakinan tinggi. Di bawah ambang: jalur Gemini biasa.
-    intent_min_keluhan: float = 0.5
+    # Jawaban tetap (keluhan atau penolakan) hanya bila keyakinan cukup tinggi, karena pertanyaan sah
+    # yang salah dijawab tidak sampai ke FAQ. Di bawah ambang: jalur Gemini biasa.
+    intent_min_keluhan: float = 0.7
     intent_min_lainnya: float = 0.7
 
     # Sentimen ulasan (model tambahan): sama dengan MooLabel, file dimuat hanya jika sha256-nya sama

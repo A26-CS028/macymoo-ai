@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from ..config import settings
 from ..intent.model import ModelUnavailable, klasifikasi
 from ..log import get_logger
+from ..moolabel.preprocess import clean
 from ..security import verify_secret
 from .gemini import GeminiUnavailable, ask_gemini
 from .rag import cari_faq
@@ -23,12 +24,21 @@ BALAS_LAINNYA = (
 )
 
 
-# Sapaan dan terima kasih tidak ditolak oleh gerbang intent; Gemini yang membalas dengan ramah.
+# Penjaga gerbang intent, dicocokkan ke teks hasil clean() (tanpa tanda baca dan emoji).
+# Salah menolak pertanyaan pelanggan lebih mahal daripada meneruskan ke Gemini, yang juga bisa menolak.
 SAPAAN = re.compile(
-    r"^\s*(halo+|hai+|hi+|hey|p|permisi|assalamu.?alaikum|selamat\s+(pagi|siang|sore|malam)|"
-    r"makasih|terima\s+kasih|thanks?|oke|ok|siap)(\s+\w+){0,2}\s*[.!?]*\s*$",
-    re.IGNORECASE,
+    r"^(halo|hai|hi|hey|permisi|assalamu ?alaikum|selamat (pagi|siang|sore|malam)|"
+    r"pagi|siang|sore|malam|makasih|terima kasih|thanks?|oke|ok|siap)( \w+){0,3}$"
 )
+TOPIK_USAHA = re.compile(
+    r"\b(menu(nya)?|harga\w*|\w*pesan\w*|\w*order\w*|\w*bayar\w*|transfer|tf|tagih\w*|\w*lunas\w*|qris|tunai|"
+    r"\w*kirim\w*|(di|peng|meng)?antar(an|kan|nya)?|ongkir\w*|ambil|porsi\w*|mackster|nutrimac|wraphoria|mac bites|macymoo|"
+    r"macyourmoo|pedas\w*|saus\w*|keju|ayam|brokoli|makaroni|dp|promo|diskon|\w*batal\w*|refund|status)\b"
+)
+PENGANDAIAN = re.compile(r"^((kak|min) )?(kalau|kalo|klo|misal|misalnya|seandainya|andai|andaikan)\b")
+PERTANYAAN = re.compile(r" (tidak|ga|gak|gk|kah|apa|kapan|berapa)( (kak|min|ya))?$")
+KECEWA = re.compile(r"\b(kecewa|mengecewakan|komplain|protes|kapok|nyesel|menyesal)\b")
+MIN_KATA_TOLAK = 3  # "boleh", "pagi kak", atau emoji saja terlalu pendek untuk dipastikan di luar konteks
 
 
 def tentukan_intent(message: str) -> tuple[str | None, float]:
@@ -38,6 +48,21 @@ def tentukan_intent(message: str) -> tuple[str | None, float]:
     except ModelUnavailable as e:
         logger.error("Intent tidak bisa dipakai: %s", e)
         return None, 0.0
+
+
+def rute_tetap(message: str, intent: str | None, yakin: float) -> str | None:
+    """"keluhan" atau "tolak" bila dijawab dengan teks tetap; None bila diteruskan ke RAG dan Gemini."""
+    teks = clean(message)
+    if intent == "keluhan" and yakin >= settings.intent_min_keluhan:
+        # "kalau pesanan telat gimana?" atau "halal ga kak" menanyakan sesuatu, bukan mengeluh.
+        # Pertanyaan yang menyebut rasa kecewa tetap diteruskan.
+        if PENGANDAIAN.match(teks) or (PERTANYAAN.search(teks) and not KECEWA.search(teks)):
+            return None
+        return "keluhan"
+    if intent == "lainnya" and yakin >= settings.intent_min_lainnya:
+        if len(teks.split()) >= MIN_KATA_TOLAK and not SAPAAN.match(teks) and not TOPIK_USAHA.search(teks):
+            return "tolak"
+    return None
 
 
 router = APIRouter(
@@ -53,9 +78,10 @@ async def chat(req: ChatRequest):
     # Isi pesan tidak dicatat di log, hanya intent dan keyakinannya.
     intent, yakin = tentukan_intent(req.message)
     logger.info("moobot intent=%s yakin=%s", intent, yakin)
-    if intent == "keluhan" and yakin >= settings.intent_min_keluhan:
+    rute = rute_tetap(req.message, intent, yakin)
+    if rute == "keluhan":
         return ChatResponse(reply=BALAS_KELUHAN, intent=intent, escalate=True)
-    if intent == "lainnya" and yakin >= settings.intent_min_lainnya and not SAPAAN.match(req.message):
+    if rute == "tolak":
         return ChatResponse(reply=BALAS_LAINNYA, intent=intent)
 
     # satu anggaran waktu untuk pencarian FAQ dan Gemini

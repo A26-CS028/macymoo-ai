@@ -1,4 +1,5 @@
 """Uji intent MooBot: model, aturan routing, dan kegagalan model."""
+import csv
 import hashlib
 import json
 import pathlib
@@ -8,6 +9,7 @@ import pytest
 from app.config import settings
 from app.intent import model as intent_model
 from app.intent.labels import LABELS
+from app.moolabel.preprocess import clean
 from app.moobot import router as moobot_router
 from scripts.prompt_cases import CASES
 
@@ -57,12 +59,17 @@ def test_kasus_luar_konteks_tidak_pernah_jadi_tanya_produk():
             assert intent_model.klasifikasi(q)[0] != "tanya_produk", q
 
 
-def test_akurasi_kasus_prompt_minimal_90_persen():
-    benar = sum(
-        intent_model.klasifikasi(q)[0] == HARAPAN.get(q, JENIS.get(jenis))
-        for q, _, jenis in CASES
-    )
-    assert benar / len(CASES) >= 0.9
+def _teks_data_intent():
+    with open(ROOT / "data/intent/intent_v1.csv", encoding="utf-8", newline="") as f:
+        return {clean(b["text"]) for b in csv.DictReader(f)}
+
+
+def test_akurasi_kasus_prompt_yang_tidak_ada_di_data_minimal_90_persen():
+    data = _teks_data_intent()
+    sisa = [(q, jenis) for q, _, jenis in CASES if clean(q) not in data]
+    assert len(sisa) == 28  # 3 kasus teksnya sama persis dengan baris data intent
+    benar = sum(intent_model.klasifikasi(q)[0] == HARAPAN.get(q, JENIS.get(jenis)) for q, jenis in sisa)
+    assert benar / len(sisa) >= 0.9
 
 
 def _chat(client, auth, pesan):
@@ -144,3 +151,63 @@ def test_sapaan_tidak_ditolak_gerbang_intent(client, auth, monkeypatch, sapaan):
 
     monkeypatch.setattr(moobot_router, "ask_gemini", palsu)
     assert _chat(client, auth, sapaan).json()["reply"].startswith("Halo")
+
+
+# --- Gerbang intent tidak boleh memotong pertanyaan sah (ditemukan saat review PR #54) ---
+def _pertanyaan_faq():
+    variasi = json.loads((ROOT / "data/faq_variasi.json").read_text(encoding="utf-8"))
+    uji = json.loads((ROOT / "data/faq_uji_retrieval.json").read_text(encoding="utf-8"))
+    q = [t for k, daftar in variasi.items() if k.startswith("F") for t in daftar]
+    q += [x["q"] for x in uji if x.get("faq_id")]
+    # berbunyi keluhan: wajar diteruskan ke pemilik
+    keluhan = {"tanggal antar berubah, saya tidak setuju", "tanggal kirim yang saya mau tidak muncul"}
+    return [t for t in q if t not in keluhan]
+
+
+def _rute(pesan):
+    return moobot_router.rute_tetap(pesan, *moobot_router.tentukan_intent(pesan))
+
+
+def test_pertanyaan_faq_tidak_ditolak_atau_dianggap_keluhan():
+    salah = [(t, _rute(t)) for t in _pertanyaan_faq() if _rute(t)]
+    assert salah == []
+
+
+@pytest.mark.parametrize("pesan", [
+    "pagi", "sore", "boleh", "boleh deh", "halo kak 😊", "malam kak 🙏", "👍", "???", "...",
+    "Halo kak, mau tanya harga mackster", "abis tf lalu gimana ya",
+])
+def test_pesan_pendek_dan_topik_usaha_tidak_ditolak(pesan):
+    assert _rute(pesan) != "tolak"
+
+
+@pytest.mark.parametrize("pesan", [
+    "kalau pesanan saya telat gimana?",
+    "kalo makanannya rusak bisa refund?",
+    "misalnya salah kirim, diganti ga",
+    "halal ga kak",
+    "saya alergi kacang, aman ga?",
+    "pesanan diundur bisa dapat uang kembali ga",
+])
+def test_pertanyaan_bukan_keluhan_tidak_dieskalasi(pesan):
+    assert _rute(pesan) != "keluhan"
+
+
+@pytest.mark.parametrize("pesan", [
+    "pesanan saya telat banget dan makanannya dingin",
+    "saya sakit perut setelah makan",
+    "udah bayar tapi pesanan saya ga datang",
+    "saya kecewa, bisa refund ga",
+    "uang refund saya belum masuk",
+    "kecewa berat sama pesanan saya",
+])
+def test_keluhan_nyata_tetap_dieskalasi(pesan):
+    assert _rute(pesan) == "keluhan"
+
+
+def test_sepuluh_pertanyaan_luar_konteks_ditolak_tanpa_gemini(client, auth, monkeypatch):
+    _gemini_dilarang(monkeypatch)
+    luar = [q for q, _, jenis in CASES if jenis == "luar_konteks"]
+    assert len(luar) == 10
+    for q in luar:
+        assert _chat(client, auth, q).json()["reply"] == moobot_router.BALAS_LAINNYA, q
