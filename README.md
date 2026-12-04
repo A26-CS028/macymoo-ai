@@ -14,7 +14,7 @@ Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan 
 
 ### MooBot
 
-MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
+MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4). Dari website, satu pertanyaan dibatasi 200 huruf dan 20 pertanyaan per 10 menit per IP (diatur di macymoo-fs); FastAPI sendiri menerima sampai 500 huruf.
 
 ### Intent MooBot
 
@@ -35,7 +35,7 @@ Salah menolak pertanyaan pelanggan lebih merugikan daripada meneruskannya ke Gem
 
 ### Sentimen ulasan (model tambahan)
 
-Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca. Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
+Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca; bila berlawanan dengan bintang pembeli (misalnya bintang 5 tetapi negatif), dasbor menampilkan "Perlu dibaca". Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
 
 Express memanggil `POST /v1/sentiment/predict` saat daftar ulasan di dasbor dibuka (batas waktu sama dengan MooLabel, `AI_TIMEOUT_MS`). Label tidak disimpan ke database. Kalau AI gagal, daftar ulasan tetap tampil tanpa label.
 
