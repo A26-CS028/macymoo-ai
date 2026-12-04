@@ -1,0 +1,16 @@
+{
+  "catatan": "Kalimat uji slang dan negasi, ditulis 5 Des 2026 sebelum data v2 dibuat. Tidak dipakai melatih. 'gokil rasanya' dilaporkan saat demo ke advisor.",
+  "positif": [
+    "gokil rasanya", "gokil sih mac and cheese nya", "kuenya tidak mengecewakan kak", "dari dulu ga pernah mengecewakan",
+    "langganan disini ga pernah gagal", "saus kejunya banyak banget puas", "sausnya royal", "gila enak parah mac nya",
+    "enaknya ga ada obat", "level pedasnya pas banget", "rasanya cocok di lidah keluarga", "ga nyangka seenak ini",
+    "tidak nyesel pesan disini", "ga bikin kecewa", "kejunya berasa banget", "porsinya banyak jadi kenyang",
+    "anak saya doyan banget", "wajib coba sih ini", "rasanya pecah banget", "mantul rasanya"
+  ],
+  "negatif": [
+    "mengecewakan sekali", "pesanan saya gagal dikirim", "sausnya dikit banget", "parah sih makanannya dingin",
+    "pedasnya kebangetan ga bisa dimakan", "tidak enak sama sekali", "ga sesuai ekspektasi", "porsinya dikit banget",
+    "rasanya hambar kecewa", "gak lagi deh pesan disini", "gokil lamanya, dua jam baru sampe", "gila mahal banget ga sepadan",
+    "rasanya ga cocok di lidah", "kejunya ga berasa"
+  ]
+}

@@ -49,8 +49,8 @@ class Settings(BaseSettings):
     intent_min_lainnya: float = 0.7
 
     # Sentimen ulasan (model tambahan): sama dengan MooLabel, file dimuat hanya jika sha256-nya sama
-    sentimen_model_path: str = "models/sentimen-v1.joblib"
-    sentimen_model_sha256: str = "b92d5718430b135ada8bd688f3137f9c8941c8830ae72e37f9b74abae53c1f14"
+    sentimen_model_path: str = "models/sentimen-v2.joblib"
+    sentimen_model_sha256: str = "7cbadaefcd03db4932490c6ad445bf71220a512f760adbd9cd31c5e0dc658570"
 
 
 settings = Settings()

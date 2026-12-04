@@ -14,7 +14,7 @@ Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan 
 
 ### MooBot
 
-MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
+MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4). Dari website, satu pertanyaan dibatasi 200 huruf dan 20 pertanyaan per 10 menit per IP (diatur di macymoo-fs); FastAPI sendiri menerima sampai 500 huruf.
 
 ### Intent MooBot
 
@@ -35,7 +35,7 @@ Salah menolak pertanyaan pelanggan lebih merugikan daripada meneruskannya ke Gem
 
 ### Sentimen ulasan (model tambahan)
 
-Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca. Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
+Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca; bila berlawanan dengan bintang pembeli (misalnya bintang 5 tetapi negatif), dasbor menampilkan "Perlu dibaca". Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
 
 Express memanggil `POST /v1/sentiment/predict` saat daftar ulasan di dasbor dibuka (batas waktu sama dengan MooLabel, `AI_TIMEOUT_MS`). Label tidak disimpan ke database. Kalau AI gagal, daftar ulasan tetap tampil tanpa label.
 
@@ -48,14 +48,14 @@ Dataset MooLabel dibuat di [macymoo-ds](https://github.com/A26-CS028/macymoo-ds)
 | `data/moolabel/moolabel_v1.csv` | v1 (477 catatan) | `23cd83b` |
 | `data/moolabel/moolabel_v2.csv` | v2 (540 catatan, data uji dibekukan 18 Nov) | `3bf5980` |
 
-Dataset sentimen ulasan (`data/sentimen/sentimen_v1.csv`, disalin dari `sentimen-dataset/output/` di macymoo-ds):
+Dataset sentimen ulasan (`data/sentimen/sentimen_v2.csv`, disalin dari `sentimen-dataset/output/` di macymoo-ds):
 
 | Sumber | Jumlah | Lisensi |
 |---|---|---|
 | PRDECT-ID: Sutoyo, R. dkk. (2022). *PRDECT-ID: Indonesian Product Reviews Dataset for Emotions Classification Tasks*. Mendeley Data, V1. https://doi.org/10.17632/574v66hf2v.1. Artikel: Data in Brief 44, 108554 | 5.288 ulasan produk Tokopedia dari 29 kategori (5.400 asli, 112 kembar dibuang) | CC BY 4.0 |
-| Ulasan makanan sintetis buatan tim (`sintetis_makanan.py` di macymoo-ds), kolom `source = sintetis` | 500 (8,6% dari total) | milik tim |
+| Ulasan makanan sintetis buatan tim (`sintetis_makanan.py` di macymoo-ds), kolom `source = sintetis` | 780 (12,9% dari total) | milik tim |
 
-Dari PRDECT-ID hanya kolom ulasan, sentimen, dan kategori yang dipakai; label `Positive`/`Negative` diganti `positif`/`negatif`. Perubahan lengkap dan alasannya ada di README macymoo-ds (bagian Dataset sentimen ulasan). Commit asal di macymoo-ds: `0909f9c` (branch `feat/dataset-sentimen`).
+Dari PRDECT-ID hanya kolom ulasan, sentimen, dan kategori yang dipakai; label `Positive`/`Negative` diganti `positif`/`negatif`. Perubahan lengkap dan alasannya ada di README macymoo-ds (bagian Dataset sentimen ulasan). Commit asal di macymoo-ds: v1 `0909f9c`, v2 `0eff844`. v2 menambah 280 ulasan sintetis di train (pujian berbentuk negasi dan slang, beserta keluhan dengan slang yang sama); data uji sama dengan v1. File v1 tetap disimpan.
 
 Dataset intent (`data/intent/intent_v1.csv`, 765 baris dari 153 template) adalah data sintetis yang disusun tim di repo ini lewat `python -m training.buat_data_intent`, tanpa data pelanggan. Tiap template dibuat variasinya (sapaan "kak", singkatan, tanda tanya). `data/intent/uji_rute_v1.json` berisi 46 kalimat buatan tim untuk menguji rute dan tidak dipakai melatih.
 
@@ -113,7 +113,7 @@ klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lal
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (194 tes per 4 Des 2026).
+Tes dijalankan dengan `pytest` dari root repo (195 tes per 5 Des 2026).
 
 ## Deploy
 
@@ -263,24 +263,26 @@ dari template yang sama akan berulang dan GroupKFold jadi kurang jujur.
 
 ### Sentimen ulasan
 
-Dari `training/reports/metrics_sentimen_v1.json` (`python -m training.train_sentimen`). Train 4.626 ulasan (4.226 PRDECT-ID + 400 sintetis), test 1.162 (1.062 PRDECT-ID + 100 sintetis). Fitur sama dengan MooLabel: TF-IDF kata (1,2) + char_wb (2,5) setelah `preprocess.clean`. `C` dan `class_weight` dipilih dengan StratifiedKFold 5 fold di data train, memakai F1-macro.
+Dari `training/reports/metrics_sentimen_v2.json` (`python -m training.train_sentimen`). Train 4.906 ulasan (4.226 PRDECT-ID + 680 sintetis), test 1.162 (1.062 PRDECT-ID + 100 sintetis, sama persis dengan v1). Fitur sama dengan MooLabel: TF-IDF kata (1,2) + char_wb (2,5) setelah `preprocess.clean`. `C` dan `class_weight` dipilih dengan StratifiedKFold 5 fold di data train, memakai F1-macro.
 
 | Model | C | class_weight | F1-macro CV train | F1-macro test PRDECT-ID (1.062) | F1-macro uji makanan sintetis (100) | F1-macro Food and Drink PRDECT-ID (39) |
 |---|---|---|---|---|---|---|
-| Logistic Regression | 30 | balanced | 0,9617 | 0,9584 | 0,9195 | 0,9732 |
-| Linear SVM | 3 | balanced | 0,9632 | 0,9641 | 0,9195 | 1,0000 |
+| Logistic Regression | 30 | balanced | 0,9641 | 0,9584 | 0,9297 | 0,9732 |
+| Linear SVM | 10 | tanpa | 0,9659 | 0,9641 | 0,9297 | 1,0000 |
 
-Model terpilih: `sentimen-logreg-v1` (`models/sentimen-v1.joblib`, 2,6 MB). Aturannya sama dengan MooLabel: model dipilih dari F1-macro CV train, dan selisih di bawah 0,01 dianggap seri sehingga Logistic Regression yang dipakai. Selisih CV di sini 0,0015, jadi seri, walaupun SVM sedikit lebih tinggi di test. Skor di respons API adalah sigmoid dari `decision_function` untuk kelas positif; label `positif` bila skor ≥ 0,5.
+Model terpilih: `sentimen-logreg-v2` (`models/sentimen-v2.joblib`). Aturannya sama dengan MooLabel: model dipilih dari F1-macro CV train, dan selisih di bawah 0,01 dianggap seri sehingga Logistic Regression yang dipakai. Selisih CV di sini 0,0018. Skor di respons API adalah sigmoid dari `decision_function` untuk kelas positif; label `positif` bila skor ≥ 0,5.
 
-Confusion matrix LR di test PRDECT-ID (baris = label asli): positif 478 benar dan 33 terbaca negatif; negatif 540 benar dan 11 terbaca positif.
+Confusion matrix LR di test PRDECT-ID (baris = label asli): positif 477 benar dan 34 terbaca negatif; negatif 541 benar dan 10 terbaca positif.
 
 Uji makanan sintetis memakai template dan frasa yang tidak ada di train, termasuk negasi "ga kecewa" dan "nggak rugi", sehingga model tidak bisa lulus hanya dengan menghafal kalimat train. Datanya tetap buatan tim.
 
-Data sintetis ditambahkan karena model yang hanya dilatih PRDECT-ID (F1 test 0,961) salah membaca dua kalimat uji coba khas makanan pesan-antar, "Pengiriman telat sejam lebih, udah dingin pas sampe" (positif) dan "Ga nyesel beli nutrimac, sampe rumah masih anget" (negatif). Setelah 400 ulasan makanan sintetis ditambahkan ke train, enam kalimat uji coba di dasbor lokal terlabel benar. Frasa seperti "udah dingin pas sampe" dan "ga nyesel" ada di bank frasa train, jadi hasil enam kalimat itu tidak bisa dipakai sebagai ukuran. Ukuran yang independen ada di dua kolom test pada tabel.
+**Slang dan negasi.** Saat demo ke advisor, "gokil rasanya" dibaca negatif oleh v1. `data/sentimen/uji_slang_v1.json` berisi 20 pujian dan 14 keluhan berslang atau bernegasi, ditulis sebelum data v2 dibuat dan tidak ada persis di train. v1 benar 10/20 pujian dan 14/14 keluhan; v2 benar 17/20 dan 14/14. Masih salah di v2: "dari dulu ga pernah mengecewakan", "sausnya royal", "ga nyangka seenak ini". Angka ini optimis: kalimat uji sedikit, ditulis oleh pembuat data tambahan, dan banyak frasanya (termasuk "gokil") ditambahkan ke train dalam susunan kalimat lain.
+
+Data sintetis pertama ditambahkan di v1 karena model yang hanya dilatih PRDECT-ID (F1 test 0,961) salah membaca "Pengiriman telat sejam lebih, udah dingin pas sampe" (positif) dan "Ga nyesel beli nutrimac, sampe rumah masih anget" (negatif).
 
 ### Ablasi fitur
 
-Dari `training/reports/ablasi_fitur.json` (`python -m training.ablasi_fitur`, ±2,5 menit). Tujuannya mengukur pengaruh tiap bagian fitur teks. Per varian hanya fitur yang diubah; jenis model tetap sama dengan model terpilih (MooLabel LinearSVC, sentimen Logistic Regression), dan `C`/`class_weight` dipilih ulang dari CV train seperti di `train.py`. Data test hanya dilaporkan. Varian [produksi] menghasilkan angka yang sama persis dengan `metrics_v2.json` dan `metrics_sentimen_v1.json` (dicek `tests/test_ablasi_fitur.py`).
+Dari `training/reports/ablasi_fitur.json` (`python -m training.ablasi_fitur`, ±2,5 menit). Tujuannya mengukur pengaruh tiap bagian fitur teks. Per varian hanya fitur yang diubah; jenis model tetap sama dengan model terpilih (MooLabel LinearSVC, sentimen Logistic Regression), dan `C`/`class_weight` dipilih ulang dari CV train seperti di `train.py`. Data test hanya dilaporkan. Varian [produksi] menghasilkan angka yang sama persis dengan `metrics_v2.json` dan `metrics_sentimen_v1.json` (sentimen v1; dicek `tests/test_ablasi_fitur.py`).
 
 | Varian fitur | MooLabel CV train | MooLabel test | Sentimen CV train | Sentimen test PRDECT-ID | Sentimen uji makanan sintetis |
 |---|---|---|---|---|---|
@@ -299,7 +301,7 @@ Semua angka F1-macro. Temuan:
 - **Sentimen: char_wb tidak menambah apa pun di data publik dan menurunkan skor di uji makanan.** Kata (1,2) dan produksi sama di CV (selisih 0,0003) dan sama persis di test PRDECT-ID, tetapi di uji makanan sintetis kata (1,2) lebih tinggi (0,9599 vs 0,9195). Uji makanan hanya 100 ulasan buatan tim, jadi selisih ini petunjuk, bukan bukti kuat.
 - **Sentimen: `preprocess.clean` tidak berpengaruh** pada kedua kolom test (angkanya sama persis).
 
-Model produksi (`linsvm-v2`, `sentimen-logreg-v1`) tidak diubah. Untuk sentimen, selisih CV kata (1,2) dan produksi di bawah batas seri 0,01. Untuk MooLabel, CV memang menunjuk kata (1,1), tetapi varian itu yang paling rendah di test, jadi CV dengan 62 template belum cukup stabil untuk memilih fitur; v2 juga sudah dibekukan dan perubahan masuk v3. Usulan untuk versi berikutnya: MooLabel v3 mencoba char_wb saja dan tanpa `clean` bersama template train baru, dan sentimen v2 mencoba kata (1,2) saja. Keduanya tetap dipilih dari CV, dengan data test yang dibekukan sebelum percobaan.
+Ablasi ini dijalankan pada data sentimen v1. Fitur produksi tidak diubah. Untuk sentimen, selisih CV kata (1,2) dan produksi di bawah batas seri 0,01. Untuk MooLabel, CV memang menunjuk kata (1,1), tetapi varian itu yang paling rendah di test, jadi CV dengan 62 template belum cukup stabil untuk memilih fitur; v2 juga sudah dibekukan dan perubahan masuk v3. Usulan untuk versi berikutnya: MooLabel v3 mencoba char_wb saja dan tanpa `clean` bersama template train baru, dan versi sentimen berikutnya mencoba kata (1,2) saja. Keduanya tetap dipilih dari CV, dengan data test yang dibekukan sebelum percobaan.
 
 ### Intent MooBot
 

@@ -18,7 +18,7 @@ from sklearn.svm import LinearSVC
 from app.moolabel.preprocess import PREP_VERSION, clean
 from app.sentimen.labels import LABELS
 
-VERSI = "v1"
+VERSI = "v2"
 DATA = f"data/sentimen/sentimen_{VERSI}.csv"
 REPORT = f"training/reports/metrics_sentimen_{VERSI}.json"
 MODEL = f"models/sentimen-{VERSI}.joblib"
