@@ -46,9 +46,11 @@ def test_chat_mencatat_jalur_rag_di_level_info(rekam, monkeypatch, client, auth)
 
     monkeypatch.setattr(moobot_router, "cari_faq", cari)
     monkeypatch.setattr(moobot_router, "ask_gemini", jawab)
-    r = client.post("/v1/moobot/chat", json={"message": "halo", "context": "MENU"}, headers=auth)
+    r = client.post("/v1/moobot/chat", json={"message": "harga mackster berapa", "context": "MENU"}, headers=auth)
     assert r.status_code == 200
-    assert [x.getMessage() for x in rekam if x.levelno == logging.INFO] == ["moobot rag jalur=tfidf faq=[]"]
+    info = [x.getMessage() for x in rekam if x.levelno == logging.INFO]
+    assert "moobot rag jalur=tfidf faq=[]" in info
+    assert [x for x in info if x.startswith("moobot intent=")]  # intent dicatat, isi pesan tidak
 
 
 def test_peringatan_rag_masuk_logger_macymoo(rekam, tmp_path):

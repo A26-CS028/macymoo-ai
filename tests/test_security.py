@@ -69,7 +69,9 @@ def test_chat_secret_benar_sesuai_kontrak(client, auth, monkeypatch):
 
     monkeypatch.setattr(moobot_router, "ask_gemini", fake)
     r = client.post(URL, json=BODY, headers=auth)
-    assert r.status_code == 200 and r.json() == {"reply": "Rp35.000"}
+    # field reply tetap; intent dan escalate adalah tambahan (side quest intent)
+    assert r.status_code == 200 and r.json()["reply"] == "Rp35.000"
+    assert set(r.json()) == {"reply", "intent", "escalate"}
 
 
 def test_message_wajib(client, auth):

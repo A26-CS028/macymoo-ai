@@ -16,6 +16,21 @@ Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan 
 
 MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4).
 
+### Intent MooBot
+
+Sebelum ke Gemini, pesan MooBot diklasifikasi ke 4 intent (`tanya_produk`, `pemesanan`, `keluhan`, `lainnya`) lalu diarahkan:
+
+| Hasil | Alur |
+|---|---|
+| `tanya_produk`, `pemesanan` | RAG FAQ lalu Gemini |
+| `keluhan`, keyakinan >= 0,7 | Balasan maaf tanpa Gemini dan `escalate: true`; Express (macymoo-fs) yang memberi tahu pemilik |
+| `lainnya`, keyakinan >= 0,7 | Penolakan sopan tanpa Gemini |
+| Keyakinan rendah atau model gagal dimuat | RAG FAQ lalu Gemini |
+
+Model intent adalah model terpisah dari MooLabel: MooLabel memberi label pada catatan pesanan, sedangkan intent membaca pertanyaan di chat. Keduanya memakai preprocessing yang sama (`preprocess.clean`).
+
+Salah menolak pertanyaan pelanggan lebih merugikan daripada meneruskannya ke Gemini, jadi router punya penjaga (`rute_tetap` di `app/moobot/router.py`): pesan di bawah 3 kata, sapaan, dan pesan yang menyebut topik usaha tidak ditolak; pengandaian ("kalau pesanan telat gimana?") dan pertanyaan ya/tidak ("halal ga kak") tidak dianggap keluhan, kecuali menyebut rasa kecewa.
+
 ### Sentimen ulasan (model tambahan)
 
 Pembeli bisa menulis ulasan setelah pesanan selesai, lalu penjual memoderasinya di dasbor (Moderasi Ulasan). Model tambahan ini memberi label positif atau negatif pada komentar ulasan, supaya keluhan seperti pengiriman telat, makanan dingin, atau rasa keasinan cepat terlihat saat ulasan menumpuk. Label itu hanya bantuan baca. Penjual tetap memutuskan sendiri, dan yang boleh disembunyikan hanya spam, kata kasar, atau data pribadi, bukan ulasan yang isinya keluhan.
@@ -39,6 +54,8 @@ Dataset sentimen ulasan (`data/sentimen/sentimen_v1.csv`, disalin dari `sentimen
 | Ulasan makanan sintetis buatan tim (`sintetis_makanan.py` di macymoo-ds), kolom `source = sintetis` | 500 (8,6% dari total) | milik tim |
 
 Dari PRDECT-ID hanya kolom ulasan, sentimen, dan kategori yang dipakai; label `Positive`/`Negative` diganti `positif`/`negatif`. Perubahan lengkap dan alasannya ada di README macymoo-ds (bagian Dataset sentimen ulasan). Commit asal di macymoo-ds: `0909f9c` (branch `feat/dataset-sentimen`).
+
+Dataset intent (`data/intent/intent_v1.csv`, 765 baris dari 153 template) adalah data sintetis yang disusun tim di repo ini lewat `python -m training.buat_data_intent`, tanpa data pelanggan. Tiap template dibuat variasinya (sapaan "kak", singkatan, tanda tanya). `data/intent/uji_rute_v1.json` berisi 46 kalimat buatan tim untuk menguji rute dan tidak dipakai melatih.
 
 Setiap kali dataset disalin, tambahkan baris di tabel ini (`git log -1 --format=%h -- moolabel-dataset/output/moolabel_vN.csv` di macymoo-ds) dan naikkan `VERSI` di `training/train.py`.
 
@@ -94,7 +111,7 @@ klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lal
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (150 tes per 4 Des 2026).
+Tes dijalankan dengan `pytest` dari root repo (194 tes per 4 Des 2026).
 
 ## Deploy
 
@@ -267,6 +284,34 @@ Semua angka F1-macro. Temuan:
 - **Sentimen: `preprocess.clean` tidak berpengaruh** pada kedua kolom test (angkanya sama persis).
 
 Model produksi (`linsvm-v2`, `sentimen-logreg-v1`) tidak diubah. Untuk sentimen, selisih CV kata (1,2) dan produksi di bawah batas seri 0,01. Untuk MooLabel, CV memang menunjuk kata (1,1), tetapi varian itu yang paling rendah di test, jadi CV dengan 62 template belum cukup stabil untuk memilih fitur; v2 juga sudah dibekukan dan perubahan masuk v3. Usulan untuk versi berikutnya: MooLabel v3 mencoba char_wb saja dan tanpa `clean` bersama template train baru, dan sentimen v2 mencoba kata (1,2) saja. Keduanya tetap dipilih dari CV, dengan data test yang dibekukan sebelum percobaan.
+
+### Intent MooBot
+
+Dari `training/reports/metrics_intent_v1.json` (`python -m training.train_intent`). Train 580 baris, test 185 baris dari 37 template yang tidak ada di train. Fitur TF-IDF kata (1,2) + char_wb (2,5); `C` dan `class_weight` dipilih dengan GroupKFold 5 fold per `template_id`.
+
+| Model | F1-macro CV train | F1-macro test |
+|---|---|---|
+| Logistic Regression (dipilih, selisih CV di bawah 0,01) | 0,8185 | 0,9089 |
+| Linear SVM | 0,8163 | 0,9082 |
+
+F1 per intent (test): `keluhan` 0,9412, `lainnya` 0,8776, `pemesanan` 0,9474, `tanya_produk` 0,8696. Skor ini optimis karena test berasal dari cara penulisan yang sama dengan train.
+
+Pada 31 kasus `scripts/prompt_cases.py`, 3 kalimat sama persis (setelah `clean`) dengan baris data intent, jadi tes mengukur 28 sisanya (minimal 90% benar).
+
+Rute gerbang intent, 4 Desember 2026 (`python -m scripts.eval_intent`, tanpa Gemini). Kolom "sebelum" adalah router tanpa penjaga:
+
+| Set | Diharapkan | Sebelum | Sesudah |
+|---|---|---|---|
+| Variasi FAQ | ke Gemini | 68/72 | 71/72 |
+| Uji retrieval ber-FAQ | ke Gemini | 34/38 | 37/38 |
+| Tambahan: pertanyaan sah | ke Gemini | 14/24 | 23/24 |
+| Tambahan: keluhan | diteruskan | 10/12 | 9/12 |
+| Tambahan: luar konteks | ditolak di gerbang | 7/10 | 7/10 |
+| 10 pertanyaan di luar konteks (uji 14) | ditolak di gerbang | 10/10 | 10/10 |
+
+Penjaga dirancang setelah melihat hasil "sebelum", dan dua set FAQ ikut menjadi tes regresi, jadi kolom "sesudah" bukan ukuran pada data yang benar-benar baru.
+
+Uji dengan Gemini sungguhan di lokal pada hari yang sama: 31 kasus `prompt_cases` dan 8 kalimat tambahan, 39/39 dibalas 200. Ke-31 kasus sesuai harapan (dibaca satu per satu). Semua 10 pertanyaan di luar konteks ditolak di gerbang dengan balasan: "Maaf, MooBot hanya bisa membantu seputar menu, harga, pengiriman, pembayaran, dan aturan pemesanan macymoo."
 
 ## Konteks MooBot dan RAG FAQ
 
@@ -448,6 +493,14 @@ Ketiganya masuk Keterbatasan MooLabel.
   indeks perlu disimpan sebagai file atau diganti indeks perkiraan (mis. HNSW).
   `faiss-cpu` menambah sekitar 130 MB ke bundel Vercel (batas 500 MB).
 
+### Intent MooBot
+
+- Data latihnya sintetis dari template; belum ada chat pelanggan asli.
+- Sebagian keluhan tidak dikenali ("ayamnya masih mentah di tengah", "duit refund belum masuk juga", "pengantarnya jutek banget"). Pesan itu tetap dijawab Gemini, yang mengarahkan ke WhatsApp, tetapi pemilik tidak diberi tahu.
+- Keluhan yang ditulis sebagai pertanyaan ya/tidak tanpa kata kecewa juga tidak diteruskan.
+- Pertanyaan soal alergi tanpa bentuk tanya yang dikenali ("anak saya alergi telur, boleh makan nutrimac?") masih bisa dibalas sebagai keluhan.
+- Gerbang tidak menolak semua topik luar; sisanya ditolak oleh aturan prompt Gemini.
+
 ### Sentimen ulasan
 
 - Data publiknya ulasan produk e-commerce umum (hanya 200 dari 5.400 berkategori Food and Drink), dan ulasan makanannya buatan tim. Model belum bisa diuji dengan ulasan pelanggan macyourmoo karena per 4 Des 2026 baru ada 1 ulasan uji.
@@ -460,11 +513,11 @@ Ketiganya masuk Keterbatasan MooLabel.
 | Folder | Isi |
 |---|---|
 | `api/` | Titik masuk untuk Vercel (`api/index.py`) |
-| `app/` | FastAPI: `moolabel/`, `moobot/`, dan `sentimen/` |
+| `app/` | FastAPI: `moolabel/`, `moobot/`, `intent/`, dan `sentimen/` |
 | `models/` | Model terlatih dan metadatanya |
 | `training/` | Pelatihan dan evaluasi (tidak ikut deploy) |
-| `scripts/` | Skrip uji MooBot (`check_prompts`, `eval_rag`) dan pembuat vektor FAQ (`build_faq_vectors`) |
-| `data/` | Dataset MooLabel di `data/moolabel/` dan sentimen di `data/sentimen/` (salinan dari macymoo-ds); `faq_seed.json`, `faq_variasi.json`, `faq_vectors.json` untuk RAG MooBot (hanya ketiganya yang ikut deploy) dan `faq_uji_retrieval.json` untuk `eval_rag` |
+| `scripts/` | Skrip uji MooBot (`check_prompts`, `eval_rag`), uji rute intent (`eval_intent`), dan pembuat vektor FAQ (`build_faq_vectors`) |
+| `data/` | Dataset intent di `data/intent/`, MooLabel di `data/moolabel/`, dan sentimen di `data/sentimen/` (salinan dari macymoo-ds); `faq_seed.json`, `faq_variasi.json`, `faq_vectors.json` untuk RAG MooBot (hanya ketiganya yang ikut deploy) dan `faq_uji_retrieval.json` untuk `eval_rag` |
 | `tests/` | Pengujian (`pytest`) |
 
 ## Repo terkait
