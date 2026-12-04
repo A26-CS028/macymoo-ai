@@ -32,11 +32,17 @@ def test_sesuai_kontrak_dan_arah_skor(client, auth):
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"model_version", "items"}
-    assert body["model_version"] == "sentimen-logreg-v1"
+    assert body["model_version"] == "sentimen-logreg-v2"
     pos, neg = body["items"]
     assert set(pos) == {"review_id", "label", "score"}
     assert (pos["review_id"], pos["label"]) == (1, "positif") and pos["score"] > 0.5
     assert (neg["review_id"], neg["label"]) == (2, "negatif") and neg["score"] < 0.5
+
+
+def test_slang_dan_negasi_dari_uji_demo(client, auth):
+    # "gokil rasanya" dibaca negatif oleh v1 saat demo; keluhan berslang harus tetap negatif
+    r = kirim(client, auth, "gokil rasanya", "tidak mengecewakan", "gokil lamanya, dua jam baru sampe")
+    assert [i["label"] for i in r.json()["items"]] == ["positif", "positif", "negatif"]
 
 
 @pytest.mark.parametrize("body", [
@@ -61,7 +67,7 @@ def test_model_diganti_503(client, auth, monkeypatch):
 
 
 def test_model_repo_cocok_dengan_laporan():
-    laporan = json.loads((ROOT / "training/reports/metrics_sentimen_v1.json").read_text(encoding="utf-8"))
+    laporan = json.loads((ROOT / "training/reports/metrics_sentimen_v2.json").read_text(encoding="utf-8"))
     assert laporan["model_sha256"] == settings.sentimen_model_sha256
-    assert laporan["terpilih"] == "sentimen-logreg-v1"
+    assert laporan["terpilih"] == "sentimen-logreg-v2"
     assert model.load_model()["model_version"] == laporan["terpilih"]
