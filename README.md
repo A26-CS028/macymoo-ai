@@ -10,7 +10,7 @@ Semuanya berjalan sebagai satu proyek FastAPI di Vercel dan hanya dipanggil oleh
 
 Pelanggan menulis permintaan khusus di kolom catatan tiap item dengan bahasa bebas, misalnya "sausnya dipisah ya kak" atau "kirim sebelum jam 7 pagi". Penjual membaca catatan itu satu per satu saat menyiapkan daftar masak, jadi permintaan seperti alergi atau saus dipisah mudah terlewat ketika pesanan banyak. MooLabel memberi setiap catatan label dari 8 jenis permintaan yang dikonfirmasi penjual pada 13 November 2026 (`saus_terpisah`, `alergi`, `kurangi_bahan`, `tambah_bahan`, `kemasan`, `alat_makan`, `waktu_antar`, `titip_antar`). Label tampil di daftar masak di samping catatan asli. Satu catatan bisa berisi beberapa permintaan, jadi tugas model adalah klasifikasi multi-label.
 
-Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan batas waktu 3 detik (`AI_TIMEOUT_MS`). Kalau AI gagal atau dimatikan, pesanan tetap tersimpan dengan label kosong dan catatan asli tetap tampil (uji 13). Catatan yang bertentangan dengan opsi yang dipilih, misalnya memilih spicy tetapi menulis "jangan pedas", ditandai oleh aturan di backend (`noteRules.js` di macymoo-fs); model tidak ikut menilai.
+Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan batas waktu 3 detik (`AI_TIMEOUT_MS`). Kalau AI gagal atau dimatikan, pesanan tetap tersimpan dengan label kosong dan catatan asli tetap tampil. Catatan yang bertentangan dengan opsi yang dipilih, misalnya memilih spicy tetapi menulis "jangan pedas", ditandai oleh aturan di backend (`noteRules.js` di macymoo-fs); model tidak ikut menilai.
 
 ### MooBot
 
@@ -325,7 +325,7 @@ Rute gerbang intent, 4 Desember 2026 (`python -m scripts.eval_intent`, tanpa Gem
 | Tambahan: pertanyaan sah | ke Gemini | 14/24 | 23/24 |
 | Tambahan: keluhan | diteruskan | 10/12 | 9/12 |
 | Tambahan: luar konteks | ditolak di gerbang | 7/10 | 7/10 |
-| 10 pertanyaan di luar konteks (uji 14) | ditolak di gerbang | 10/10 | 10/10 |
+| 10 pertanyaan di luar konteks | ditolak di gerbang | 10/10 | 10/10 |
 
 Penjaga dirancang setelah melihat hasil "sebelum", dan dua set FAQ ikut menjadi tes regresi, jadi kolom "sesudah" bukan ukuran pada data yang benar-benar baru.
 
@@ -475,7 +475,7 @@ Ketiganya masuk Keterbatasan MooLabel.
 - F1-macro test v2 0,6703 (SVM). Label terlemah adalah `kurangi_bahan`
   (0,3333) dan `alat_makan` (0,4681).
 - Semua data sintetis (dummy) buatan tim. DS membuatnya dari template dan
-  parafrase seed KF 9.6, ditambah 63 catatan tulisan anggota tim; belum ada
+  parafrase seed di Keputusan Final bagian 9.6, ditambah 63 catatan tulisan anggota tim; belum ada
   catatan pelanggan asli. Panduan kolom ada di
   `moolabel-dataset/data_dictionary.md` di repo macymoo-ds.
 - Ambang label 0,5, sama untuk semua label.
