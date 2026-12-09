@@ -113,7 +113,7 @@ klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lal
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (202 tes).
+Tes dijalankan dengan `pytest` dari root repo (208 tes).
 
 ## Deploy
 
