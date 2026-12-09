@@ -1,41 +1,20 @@
 import functools
-import hashlib
-import io
-from pathlib import Path
 
-import joblib
 import numpy as np
 
+from ..bundel import ModelUnavailable, muat_bundel
 from ..config import settings
 from .labels import LABELS
 from .preprocess import clean
 
-ROOT = Path(__file__).resolve().parents[2]
-
-
-class ModelUnavailable(Exception):
-    """File model hilang, berubah, atau tidak cocok dengan daftar label."""
-
 
 @functools.cache  # pengecualian tidak disimpan, jadi kegagalan dicoba lagi di request berikutnya
 def load_model() -> dict:
-    path = Path(settings.moolabel_model_path)
-    if not path.is_absolute():
-        path = ROOT / path
-    try:
-        isi = path.read_bytes()
-    except OSError as e:
-        raise ModelUnavailable(f"file model tidak bisa dibaca: {path.name}") from e
-    if hashlib.sha256(isi).hexdigest() != settings.moolabel_model_sha256:
-        raise ModelUnavailable(f"sha256 {path.name} tidak sama dengan MOOLABEL_MODEL_SHA256")
-    try:
-        # dimuat dari bytes yang sama dengan yang dicek hash-nya
-        bundel = joblib.load(io.BytesIO(isi))
-    except Exception as e:
-        raise ModelUnavailable(f"file model gagal dimuat: {type(e).__name__}") from e
-    # bentuk bundel dari training/train.py; isi lain ditolak agar tidak berakhir 500
-    if not isinstance(bundel, dict) or not {"pipeline", "threshold", "model_version"} <= bundel.keys():
-        raise ModelUnavailable("isi file model bukan bundel MooLabel")
+    # bentuk bundel dari training/train.py
+    bundel = muat_bundel(
+        settings.moolabel_model_path, settings.moolabel_model_sha256, "MOOLABEL_MODEL_SHA256",
+        {"pipeline", "threshold", "model_version"}, "MooLabel",
+    )
     if bundel.get("labels") != LABELS:
         raise ModelUnavailable("daftar label di file model tidak sama dengan LABELS")
     return bundel

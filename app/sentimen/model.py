@@ -1,39 +1,20 @@
 import functools
-import hashlib
-import io
-from pathlib import Path
 
-import joblib
 import numpy as np
 
+from ..bundel import ModelUnavailable, muat_bundel
 from ..config import settings
 from ..moolabel.preprocess import clean
 from .labels import LABELS
 
-ROOT = Path(__file__).resolve().parents[2]
-
-
-class ModelUnavailable(Exception):
-    """File model sentimen hilang, berubah, atau bukan bundel dari training/train_sentimen.py."""
-
 
 @functools.cache  # pengecualian tidak disimpan, jadi kegagalan dicoba lagi di request berikutnya
 def load_model() -> dict:
-    path = Path(settings.sentimen_model_path)
-    if not path.is_absolute():
-        path = ROOT / path
-    try:
-        isi = path.read_bytes()
-    except OSError as e:
-        raise ModelUnavailable(f"file model tidak bisa dibaca: {path.name}") from e
-    if hashlib.sha256(isi).hexdigest() != settings.sentimen_model_sha256:
-        raise ModelUnavailable(f"sha256 {path.name} tidak sama dengan SENTIMEN_MODEL_SHA256")
-    try:
-        bundel = joblib.load(io.BytesIO(isi))  # dari bytes yang sama dengan yang dicek hash-nya
-    except Exception as e:
-        raise ModelUnavailable(f"file model gagal dimuat: {type(e).__name__}") from e
-    if not isinstance(bundel, dict) or not {"pipeline", "model_version", "positive_class"} <= bundel.keys():
-        raise ModelUnavailable("isi file model bukan bundel sentimen")
+    # bentuk bundel dari training/train_sentimen.py
+    bundel = muat_bundel(
+        settings.sentimen_model_path, settings.sentimen_model_sha256, "SENTIMEN_MODEL_SHA256",
+        {"pipeline", "model_version", "positive_class"}, "sentimen",
+    )
     if bundel.get("labels") != LABELS:
         raise ModelUnavailable("daftar label di file model tidak sama dengan LABELS")
     return bundel
