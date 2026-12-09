@@ -13,6 +13,16 @@ from .prompt import build_system_prompt, bungkus_pesan
 logger = get_logger("gemini")
 
 
+# Widget MooBot menampilkan jawaban singkat; jawaban yang jauh lebih panjang, atau memuat tag
+# internal prompt, kemungkinan hasil injeksi atau kebocoran prompt, jadi ditolak.
+MAKS_BALASAN = 1200
+TAG_INTERNAL = ("<konteks>", "</konteks>", "<faq>", "</faq>", "<pesan_pelanggan>", "</pesan_pelanggan>")
+
+
+def _layak(text: str) -> bool:
+    return len(text) <= MAKS_BALASAN and not any(tag in text.lower() for tag in TAG_INTERNAL)
+
+
 class GeminiUnavailable(Exception):
     """Semua model gagal, kehabisan waktu, atau menjawab kosong."""
 
@@ -91,9 +101,9 @@ async def ask_gemini(
             continue
 
         text = (res.text or "").strip()
-        if text:
+        if text and _layak(text):
             return text
-        logger.warning("Gemini jawaban kosong (model=%s)", model)
+        logger.warning("Gemini jawaban kosong atau tidak layak (model=%s)", model)
         jangan_ulang.add(model)
 
     raise GeminiUnavailable()
