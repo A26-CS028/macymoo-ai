@@ -14,7 +14,7 @@ Express memanggil `POST /v1/moolabel/predict` setelah pesanan tersimpan, dengan 
 
 ### MooBot
 
-MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4). Dari website, satu pertanyaan dibatasi 200 huruf dan 20 pertanyaan per 10 menit per IP (diatur di macymoo-fs); FastAPI sendiri menerima sampai 500 huruf.
+MooBot menjawab pertanyaan pembeli di widget website soal menu, harga, cara pesan, aturan pemesanan, dan pembayaran, memakai Gemini API. Menu dan harga diambil dari database lewat `context` yang dikirim Express, jadi model tidak menjawab dari ingatannya. Untuk pertanyaan umum, MooBot mencari FAQ yang paling mirip (RAG: embedding Gemini di vector database FAISS, cadangannya TF-IDF) dan menyertakannya di prompt. MooBot tidak bisa melihat data pesanan dan tidak menerima pesanan; pembeli tetap memesan lewat form website. Pertanyaan di luar usaha, termasuk soal kalori dan klaim kesehatan, ditolak (Keputusan Final bagian 9.4). Dari website, satu pertanyaan dibatasi 200 huruf dan 20 pertanyaan per 10 menit per IP (diatur di macymoo-fs); FastAPI sendiri menerima sampai 500 huruf. Jawaban Gemini yang lebih dari 1.200 karakter atau memuat tag internal prompt (`<konteks>`, `<faq>`, `<pesan_pelanggan>`) dianggap gagal, seperti jawaban kosong: model berikutnya dicoba, dan bila semuanya gagal respons 503.
 
 ### Intent MooBot
 
@@ -113,7 +113,7 @@ klik **Try it out**, isi `x-internal-secret` dengan nilai `INTERNAL_SECRET`, lal
 Untuk menyambungkan backend Express lokal, isi `AI_SERVICE_URL=http://localhost:8000`
 dan `AI_INTERNAL_SECRET` (nilainya sama dengan `INTERNAL_SECRET`) di `.env` macymoo-fs.
 
-Tes dijalankan dengan `pytest` dari root repo (195 tes per 5 Des 2026).
+Tes dijalankan dengan `pytest` dari root repo (208 tes).
 
 ## Deploy
 

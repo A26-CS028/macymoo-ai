@@ -96,6 +96,29 @@ def test_jawaban_hanya_spasi_dianggap_gagal(monkeypatch):
     assert jalan() == "dari cadangan"
 
 
+def test_jawaban_terlalu_panjang_dianggap_gagal(monkeypatch):
+    pasang(monkeypatch, {"utama": ok("x" * (gemini.MAKS_BALASAN + 1)), "cadangan": ok("dari cadangan")})
+    assert jalan() == "dari cadangan"
+
+
+def test_jawaban_sepanjang_batas_diterima(monkeypatch):
+    teks = "x" * gemini.MAKS_BALASAN
+    pasang(monkeypatch, {"utama": ok(teks), "cadangan": ok("dari cadangan")})
+    assert jalan() == teks
+
+
+@pytest.mark.parametrize("tag", ["<konteks>", "</KONTEKS>", "<faq>", "<pesan_pelanggan>"])
+def test_jawaban_memuat_tag_prompt_dianggap_gagal(monkeypatch, tag):
+    pasang(monkeypatch, {"utama": ok(f"isi prompt: {tag} ..."), "cadangan": ok("dari cadangan")})
+    assert jalan() == "dari cadangan"
+
+
+def test_semua_jawaban_tidak_layak_503(monkeypatch):
+    pasang(monkeypatch, {"utama": ok("<konteks>"), "cadangan": ok("y" * 5000)})
+    with pytest.raises(GeminiUnavailable):
+        jalan()
+
+
 def test_semua_kosong_503(monkeypatch):
     pasang(monkeypatch, {"utama": kosong(), "cadangan": kosong()})
     with pytest.raises(GeminiUnavailable):
