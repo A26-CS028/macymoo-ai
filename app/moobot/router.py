@@ -84,7 +84,6 @@ async def chat(req: ChatRequest):
     if rute == "tolak":
         return ChatResponse(reply=BALAS_LAINNYA, intent=intent)
 
-    # satu anggaran waktu untuk pencarian FAQ dan Gemini
     deadline = time.monotonic() + settings.moobot_total_timeout
     try:
         jalur, faq = await cari_faq(req.message, deadline)

@@ -8,7 +8,7 @@ import logging
 
 _root = logging.getLogger("macymoo")
 if not _root.handlers:
-    _handler = logging.StreamHandler()  # stderr
+    _handler = logging.StreamHandler()
     _handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
     _root.addHandler(_handler)
 _root.setLevel(logging.INFO)
