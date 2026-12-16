@@ -129,3 +129,9 @@ def test_secret_non_ascii_ditolak(client):
 def test_pesan_hanya_spasi_ditolak(client, auth):
     r = client.post(URL, json={"message": "   ", "context": "x"}, headers=auth)
     assert r.status_code == 422
+
+
+def test_422_tidak_memantulkan_isi_pesan(client, auth):
+    r = client.post(URL, json={"message": "RAHASIA-" + "x" * 600, "context": "y"}, headers=auth)
+    assert r.status_code == 422
+    assert "RAHASIA" not in r.text
